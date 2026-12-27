@@ -62,6 +62,12 @@ test('contribution prompts target a fork and a PR, while lookup stays read-only'
   assert.match(lookup, /Read only/);
   assert.doesNotMatch(lookup, /git push|pull request/i);
   assert.match(submission, /git push.*my fork/i);
+  assert.match(submission, /Create or reuse my fork automatically/);
+  assert.match(submission, /new branch from upstream main/);
+  assert.match(submission, /Verify the submitted commit/);
+  assert.match(submission, /without duplicate PRs/);
+  assert.match(submission, /Never push directly to main or merge/);
+  assert.match(submission, /href="\.\/llms\.txt"/);
   assert.match(submission, /pull request against KDS5601\/earth-assets:main/);
   assert.match(submission, /PR URL/);
   assert.match(submission, /Exclude raw media/);
@@ -80,7 +86,10 @@ test('the guide distinguishes local checks from attributed GitHub contributions'
   assert.match(section, /관리자가 요청할 때만/);
   assert.match(section, /자동 병합되지 않습니다/);
   assert.match(guide, /일반 채팅만으로는 기여를 제출할 수 없습니다/);
-  for (const name of ['Codex', 'Claude Code', 'Antigravity', 'https://github.com/KDS5601/earth-assets/compare']) {
+  assert.match(section, /AI가 제출하고 링크를 드립니다/);
+  assert.doesNotMatch(section, /Fork를 눌러|확인해 주세요|브랜치에 .*푸시합니다|\/compare/);
+  assert.match(instructions, /scripts\/submit-model\.mjs/);
+  for (const name of ['Codex', 'Claude Code', 'Antigravity', 'https://github.com/KDS5601/earth-assets/pulls']) {
     assert.ok(guide.includes(name) && instructions.includes(name), name);
   }
   assert.match(instructions, /only when the maintainer requests it/);

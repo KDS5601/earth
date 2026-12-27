@@ -2,32 +2,42 @@
 const byId = (id) => document.getElementById(id);
 const choices = byId('choices');
 const copy = byId('copy-request');
+const quickCopy = byId('copy-photo');
 const status = byId('copy-status');
 const promptBox = byId('prompt');
-choices.hidden = copy.hidden = false;
+choices.hidden = copy.hidden = quickCopy.hidden = false;
 
-for (const button of choices.querySelectorAll('button')) {
-  button.addEventListener('click', () => {
-    for (const option of choices.querySelectorAll('button')) {
-      option.setAttribute('aria-pressed', String(option === button));
-      byId(option.getAttribute('aria-controls')).hidden = option !== button;
-    }
-    byId('submission').hidden = !byId('lookup').hidden;
-    status.textContent = '';
-  });
+function selectPrompt(id) {
+  for (const option of choices.querySelectorAll('button')) {
+    const key = option.getAttribute('aria-controls');
+    option.setAttribute('aria-pressed', String(key === id));
+    byId(key).hidden = key !== id;
+  }
+  byId('submission').hidden = id === 'lookup';
+  status.textContent = byId('photo-status').textContent = '';
+}
+for (const option of choices.querySelectorAll('button')) {
+  option.addEventListener('click', () => selectPrompt(option.getAttribute('aria-controls')));
 }
 
-copy.addEventListener('click', async () => {
+async function copyPrompt(output) {
   const visible = promptBox.querySelectorAll('div:not([hidden]) > :is(p, a)');
   const request = Array.from(visible, (part) => part.textContent.trim()).join('\n\n');
   try {
     await navigator.clipboard.writeText(request);
-    status.textContent = '영문 요청과 자료 주소를 복사했습니다.';
+    output.textContent = '영문 요청과 자료 주소를 복사했습니다.';
   } catch {
+    promptBox.scrollIntoView({ block: 'start' });
     const selection = window.getSelection();
     selection.selectAllChildren(promptBox);
     status.textContent = '선택된 요청과 주소를 직접 복사해 주세요.';
   }
+}
+copy.addEventListener('click', () => copyPrompt(status));
+byId('show-photo').addEventListener('click', () => selectPrompt('photo'));
+quickCopy.addEventListener('click', () => {
+  selectPrompt('photo');
+  copyPrompt(byId('photo-status'));
 });
 
 // Use the same source classes and thresholds as the globe (globe/surface.js).
