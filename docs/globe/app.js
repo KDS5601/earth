@@ -1,0 +1,487 @@
+import { createGlobe } from './engine.js';
+import {
+  distanceLabel,
+  measureLabel,
+  geoText,
+  plainCoords,
+  scaleStep,
+  geodesicPath,
+  surfaceDistance,
+} from './geo.js';
+import { places, searchPlaces } from './places.js';
+
+const $ = (id) => document.getElementById(id);
+const hide = (id, hidden = true) => {
+  $(id).hidden = hidden;
+};
+const icon = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
+const target = $('overlay');
+const ctx = target.getContext('2d');
+let w,
+  h,
+  earth,
+  cursor,
+  selected,
+  showStreet = false,
+  measuring = false,
+  segment = [],
+  track = [],
+  textTimer;
+let suggestions = [],
+  focusIndex = -1;
+const ans = $('query'),
+  search = $('search-popup');
+const labels = [];
+
+function notify(message) {
+  $('notice').textContent = message;
+  hide('notice', false);
+  clearTimeout(textTimer);
+  textTimer = setTimeout(() => hide('notice'), 3600);
+}
+function fail(error) {
+  const p = document.createElement('p');
+  p.textContent = error.message || '지도를 불러올 수 없습니다.';
+  const retry = document.createElement('button');
+  retry.textContent = '다시 시도';
+  retry.onclick = () => location.reload();
+  $('splash').replaceChildren(p, retry);
+  hide('splash', false);
+}
+function closeSearch() {
+  hide('search-popup');
+  ans.setAttribute('aria-expanded', 'false');
+  ans.removeAttribute('aria-activedescendant');
+  focusIndex = -1;
+}
+function closeLayers() {
+  hide('layers-panel');
+  $('layers-toggle').setAttribute('aria-expanded', 'false');
+}
+function focusSuggestion(index) {
+  focusIndex = index;
+  const rows = $('results').querySelectorAll('button');
+  rows.forEach((el, i) => el.setAttribute('aria-selected', index === i));
+  if (rows[index]) {
+    ans.setAttribute('aria-activedescendant', rows[index].id);
+    rows[index].scrollIntoView({ block: 'nearest' });
+  } else ans.removeAttribute('aria-activedescendant');
+}
+function listPlaces() {
+  closeLayers();
+  const result = $('results'),
+    query = ans.value.trim();
+  suggestions = searchPlaces(query);
+  $('result-label').textContent = query ? '검색 결과' : '바로 가기';
+  hide('clear', !ans.value);
+  result.replaceChildren();
+  suggestions.forEach((place, i) => {
+    const b = document.createElement('button');
+    b.id = 'target-' + i;
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.role = 'option';
+    b.innerHTML =
+      icon(place.kind === 'point' ? 'cross' : 'pin') +
+      '<span></span><small></small>' +
+      icon('arrow');
+    b.querySelector('span').textContent = place.name;
+    b.querySelector('small').textContent = place.area;
+    b.onclick = () => navigate(place);
+    result.append(b);
+  });
+  if (!suggestions.length) {
+    const p = document.createElement('p');
+    p.textContent = '등록된 장소가 없습니다. 위도, 경도 순서로 입력해 보세요.';
+    result.append(p);
+  }
+  search.hidden = false;
+  ans.setAttribute('aria-expanded', 'true');
+  focusSuggestion(-1);
+}
+function navigate(place) {
+  closeSearch();
+  ans.value = '';
+  hide('clear');
+  ans.blur();
+  if (!measuring) showPoint(place);
+  else addMeasure(place);
+  if (measuring && segment.length === 2) earth.fitSegment(...segment);
+  else earth.flyTo(place, 1.72);
+}
+function showPoint(p) {
+  selected = p;
+  hide('location', !p);
+  if (p) {
+    $('location-name').textContent = p.kind === 'point' || !p.name ? '선택한 위치' : p.name;
+    $('location-coords').textContent = geoText(p);
+  }
+  earth.redraw();
+}
+function updateMeasure() {
+  const len = segment.length;
+  $('distance').textContent =
+    len === 2 ? measureLabel(surfaceDistance(earth.geod, ...segment)) : '거리 측정';
+  $('distance-guide').textContent = [
+    '시작 지점을 선택하세요',
+    '도착 지점을 선택하세요',
+    'WGS84 지표면 최단 거리',
+  ][len];
+  $('redo').disabled = !len;
+  track = len === 2 ? geodesicPath(earth.geod, ...segment) : [];
+  earth.redraw();
+}
+function toggleMeasure(flag) {
+  closeSearch();
+  closeLayers();
+  showPoint(null);
+  measuring = flag;
+  document.body.classList.toggle('measuring', flag);
+  $('measure').setAttribute('aria-pressed', flag);
+  hide('measure-card', !flag);
+  segment = [];
+  updateMeasure();
+}
+function addMeasure(p) {
+  if (segment.length === 2) segment = [];
+  segment.push(p);
+  updateMeasure();
+}
+function onClick(p) {
+  if (!search.hidden || !$('layers-panel').hidden) {
+    closeSearch();
+    closeLayers();
+    return;
+  }
+  if (!p) {
+    if (!measuring) showPoint(null);
+    return;
+  }
+  if (measuring) addMeasure(p);
+  else showPoint(p);
+}
+function readout() {
+  const p = cursor || earth.center();
+  $('coords').textContent = p ? geoText(p, w < 570 ? 3 : 5) : '—';
+}
+function onMove(point) {
+  cursor = point;
+  if (earth) readout();
+}
+function onLayer(isStreet, photo) {
+  showStreet = isStreet;
+  document.body.classList.toggle('street', isStreet);
+  hide('osm-credit', !isStreet);
+  const credit = $('photo-credit');
+  if (photo === 'natural') {
+    credit.textContent = 'Natural Earth';
+    credit.href = 'https://www.naturalearthdata.com/';
+  }
+  credit.hidden = isStreet;
+}
+
+function surfaceCanvas(canvas, ratio) {
+  canvas.width = Math.round(w * ratio);
+  canvas.height = Math.round(h * ratio);
+  const c = canvas.getContext('2d');
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  return c;
+}
+function resize() {
+  w = innerWidth;
+  h = innerHeight;
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  const stars = surfaceCanvas($('stars'), ratio);
+  surfaceCanvas(target, ratio);
+  let seed = 493;
+  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < (w * h) / 725; i++) {
+    const x = rand() * w,
+      y = rand() * h,
+      bright = rand() ** 3;
+    const radius = 0.28 + 0.57 * bright;
+    stars.beginPath();
+    stars.arc(x, y, radius, 0, Math.PI * 2);
+    stars.fillStyle = 'rgba(196,219,255,' + (0.18 + bright * 0.66) + ')';
+    stars.fill();
+    if (bright > 0.976) {
+      const bloom = stars.createRadialGradient(x, y, 0, x, y, 4);
+      bloom.addColorStop(0, '#82b6fc5a');
+      bloom.addColorStop(1, '#507cff00');
+      stars.fillStyle = bloom;
+      stars.fillRect(x - 4, y - 4, 8, 8);
+    }
+  }
+  earth?.resize();
+}
+
+function makeLabels() {
+  places.forEach((p) => {
+    if (p.kind !== 'city') return;
+    const button = document.createElement('button');
+    button.className = p.name === '서울' ? 'city primary' : 'city';
+    button.textContent = p.name;
+    button.title = p.name + ' 확대';
+    button.tabIndex = -1;
+    button.hidden = true;
+    button.onclick = () => {
+      if (!measuring) navigate(p);
+    };
+    $('labels').append(button);
+    labels.push({ place: { ...p, xyz: earth.position(p) }, button });
+  });
+}
+function drawLabels() {
+  const visible = $('show-labels').checked && !showStreet && earth.height() > 130000;
+  const occupied = [];
+  if (selected) {
+    const mark = earth.project(selected);
+    if (mark) occupied.push(mark);
+  }
+  const spacing = w < 600 ? 0.84 : 1;
+  for (const { place, button } of labels) {
+    const c = visible ? earth.project(place, 0.39) : null;
+    const hideLabel =
+      !c ||
+      c.y < 65 ||
+      c.y > h - 50 ||
+      c.x < 32 ||
+      c.x > w - 32 ||
+      occupied.length >= (w < 600 ? 6 : 12) ||
+      occupied.some(
+        (q) => Math.abs(q.x - c.x) < 51 * spacing && Math.abs(q.y - c.y) < 42 * spacing,
+      );
+    button.hidden = hideLabel;
+    if (hideLabel) continue;
+    occupied.push(c);
+    button.style.left = c.x + 'px';
+    button.style.top = c.y + 'px';
+  }
+}
+function path(points) {
+  let last = null;
+  ctx.beginPath();
+  for (const p of points) {
+    const xy = earth.project(p);
+    if (xy) {
+      if (last) ctx.lineTo(xy.x, xy.y);
+      else ctx.moveTo(xy.x, xy.y);
+    }
+    last = xy;
+  }
+}
+function drawGrid() {
+  const bounds = earth.cameraBounds();
+  if (!bounds) return;
+  const { north, south, east, west } = bounds;
+  const step =
+    [
+      0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15,
+      30,
+    ].find((v) => v >= Math.max(north - south, east - west) / 21) || 30;
+  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = showStreet ? '#16467977' : '#e3fdff52';
+  const lat0 = Math.ceil(south / step) * step;
+  const lon0 = Math.ceil(west / step) * step;
+  const lngs = Array.from({ length: 129 }, (_, i) => west + ((east - west) * i) / 128);
+  const lats = Array.from({ length: 97 }, (_, i) => south + ((north - south) * i) / 96);
+  for (let lat = lat0; lat < north; lat += step) {
+    path(lngs.map((lon) => ({ lon, lat })));
+    ctx.stroke();
+  }
+  for (let lon = lon0; lon < east; lon += step) {
+    path(lats.map((lat) => ({ lon, lat })));
+    ctx.stroke();
+  }
+}
+function point(p, letter) {
+  const c = earth.project(p);
+  if (!c) return;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, letter ? 10 : 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#76ffde';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#042b2f';
+  ctx.stroke();
+  if (letter) {
+    ctx.fillStyle = '#052c30';
+    ctx.font = 'bold 12px "Segoe UI",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(letter, c.x, c.y + 4);
+  } else {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 11, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#40dfcf';
+    ctx.stroke();
+  }
+}
+function scaleBar() {
+  const space = w < 600 ? 72 : 110;
+  const at = (delta) => earth.pick(w / 2 + delta, h / 2);
+  const a = at(-space / 2),
+    b = at(space / 2);
+  if (!a || !b) {
+    hide('scale');
+    return;
+  }
+  const m = surfaceDistance(earth.geod, a, b);
+  if (!(m > 0)) return hide('scale');
+  const step = scaleStep(m);
+  // Refine the projected length at global zoom, where pixels/metre is nonlinear.
+  let px = (space * step) / m;
+  for (let i = 0; i < 3; i++) {
+    const from = at(-px / 2),
+      to = at(px / 2);
+    if (!from || !to) break;
+    px *= step / surfaceDistance(earth.geod, from, to);
+  }
+  hide('scale', false);
+  $('bar').style.width = px + 'px';
+  $('scale-text').textContent = distanceLabel(step);
+}
+function paint() {
+  if (!earth) return;
+  if (!$('splash').querySelector('button')) $('splash').hidden = true;
+  ctx.clearRect(0, 0, w, h);
+  if ($('grid').checked) drawGrid();
+  if (track.length) {
+    path(track);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#083137c9';
+    ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#6affdb';
+    ctx.stroke();
+  }
+  segment.forEach((p, i) => point(p, i ? 'B' : 'A'));
+  if (selected) point(selected);
+  drawLabels();
+  readout();
+  scaleBar();
+  $('needle').style.transform = 'rotate(' + -earth.heading() + 'rad)';
+  $('altitude').textContent = distanceLabel(earth.height());
+  $('zoom-in').disabled = earth.height() < 36;
+  $('zoom-out').disabled = earth.height() > 79990000;
+}
+function resetView() {
+  closeLayers();
+  closeSearch();
+  if (!measuring) showPoint(null);
+  earth.home();
+}
+function bindControls() {
+  $('north').onclick = () => earth.north();
+  $('home').onclick = resetView;
+  $('zoom-in').onclick = () => earth.zoom(0.48);
+  $('zoom-out').onclick = () => earth.zoom(2.05);
+  $('layers-toggle').onclick = () => {
+    closeSearch();
+    const panel = $('layers-panel');
+    panel.hidden = !panel.hidden;
+    $('layers-toggle').setAttribute('aria-expanded', !panel.hidden);
+  };
+  $('close-layers').onclick = closeLayers;
+  document.querySelectorAll('input[name=layer]').forEach(
+    (el) =>
+      (el.onchange = () => {
+        earth.setLayer(el.value);
+        $('layer-note').textContent = {
+          auto: '가까이 확대하면 일반 지도로 전환합니다.',
+          street: '도로와 지명은 온라인에서 불러옵니다.',
+          photo: '전 지구 영상입니다. 확대하면 흐려질 수 있습니다.',
+        }[el.value];
+      }),
+  );
+  for (const id of ['show-labels', 'grid']) $(id).onchange = earth.redraw;
+  $('help-toggle').onclick = () => {
+    closeLayers();
+    closeSearch();
+    $('help').showModal();
+  };
+  $('close-help').onclick = () => $('help').close();
+  $('measure').onclick = () => toggleMeasure(!measuring);
+  $('redo').onclick = () => {
+    segment = [];
+    updateMeasure();
+  };
+  $('stop').onclick = () => toggleMeasure(false);
+  $('dismiss-point').onclick = () => showPoint(null);
+  $('zoom-here').onclick = () =>
+    earth.flyTo({ ...selected, height: Math.max(35, earth.height() * 0.18) }, 1.05);
+  $('copy').onclick = async () => {
+    const coords = plainCoords(selected);
+    try {
+      await navigator.clipboard.writeText(coords);
+      notify('좌표를 복사했습니다.');
+    } catch {
+      $('location-coords').textContent = coords;
+      $('location-coords').style.userSelect = 'text';
+      notify('표시된 좌표를 선택해 복사하세요.');
+    }
+  };
+  ans.onfocus = ans.oninput = listPlaces;
+  ans.onclick = () => {
+    if (search.hidden) listPlaces();
+  };
+  $('clear').onclick = () => {
+    ans.value = '';
+    ans.focus();
+    listPlaces();
+  };
+  $('search-form').onsubmit = (e) => {
+    e.preventDefault();
+    const choice = suggestions[Math.max(0, focusIndex)];
+    if (choice) navigate(choice);
+  };
+  ans.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (suggestions.length) {
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        const start = focusIndex < 0 && step < 0 ? 0 : focusIndex;
+        focusSuggestion((start + step + suggestions.length) % suggestions.length);
+      }
+    }
+    if (e.key === 'Escape') {
+      closeSearch();
+      ans.blur();
+      e.stopPropagation();
+    }
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#finder')) closeSearch();
+    if (!e.target.closest('#layers-toggle,#layers-panel')) closeLayers();
+  });
+  document.addEventListener('keydown', (e) => {
+    if ($('help').open || e.metaKey || e.ctrlKey || e.altKey || e.target === ans || e.isComposing)
+      return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') {
+      if (!$('layers-panel').hidden) closeLayers();
+      else if (!search.hidden) closeSearch();
+      else if (measuring) toggleMeasure(false);
+      else showPoint(null);
+    } else if (k === '/') {
+      e.preventDefault();
+      ans.focus();
+    } else if (k === 'h') resetView();
+    else if (k === 'n') earth.north();
+    else if (k === 'm') toggleMeasure(!measuring);
+    else if (k === '+' || k === '=') earth.zoom(0.48);
+    else if (k === '-') earth.zoom(2.05);
+  });
+}
+resize();
+window.addEventListener('resize', resize);
+try {
+  earth = await createGlobe({ notify, onClick, onMove, onLayer, paint, fail });
+  makeLabels();
+  bindControls();
+  earth.redraw();
+} catch (error) {
+  console.error(error);
+  fail(error);
+}
