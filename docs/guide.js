@@ -17,14 +17,14 @@ for (const button of choices.querySelectorAll('button')) {
 }
 
 copy.addEventListener('click', async () => {
-  const task = promptBox.querySelector('p:not([hidden])').textContent;
-  const url = promptBox.querySelector('a').textContent;
+  const selected = promptBox.querySelector('div:not([hidden])');
+  const request = Array.from(selected.querySelectorAll('p, a'), (part) => part.textContent.trim()).join('\n\n');
   try {
-    await navigator.clipboard.writeText(task + '\n\n' + url);
-    status.textContent = '요청과 안내 주소를 복사했습니다.';
+    await navigator.clipboard.writeText(request);
+    status.textContent = '영문 요청과 자료 주소를 복사했습니다.';
   } catch {
     const selection = window.getSelection();
-    selection.selectAllChildren(promptBox);
+    selection.selectAllChildren(selected);
     status.textContent = '선택된 요청과 주소를 직접 복사해 주세요.';
   }
 });

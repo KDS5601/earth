@@ -41,3 +41,18 @@ test('guide controls reference local elements and portable Pages assets', async 
   assert.doesNotMatch(guide, /(?:src|action)="https?:|<form\b|type="file"/i);
   assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon|\.glb\b|\.obj\b|https?:\/\//i);
 });
+
+test('photo instructions separate contributor policy from the local API request', () => {
+  const policy = guide.match(/<aside id="photo-rights"[^>]*>([\s\S]*?)<\/aside>/)[1];
+  assert.match(policy, /직접 촬영한 사진/);
+  assert.match(policy, /공용공간/);
+  assert.match(policy, /사생활 공간은 구현하지 않습니다/);
+  assert.match(guide, /aria-pressed="true" aria-controls="photo"/);
+  assert.match(guide, /id="prompt" lang="en"/);
+  const photo = guide.match(/<div id="photo">([\s\S]*?)<\/div>/)[1];
+  assert.doesNotMatch(photo, /[가-힣]|authorship|copyright/i);
+  assert.match(photo, /Never send images/);
+  for (const term of ['/v1/review', '/v1/validate', 'translate.openapi.json']) {
+    assert.ok(photo.includes(term) && instructions.includes(term), term);
+  }
+});

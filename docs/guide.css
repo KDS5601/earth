@@ -194,13 +194,14 @@ li::before {
 }
 .request h3 { font-size: 22px; margin-bottom: 10px; }
 #photo-rights {
-  margin-top: 20px;
+  margin-top: 32px;
   padding-left: 14px;
   border-left: 3px solid var(--mint);
-  font-size: 14px;
+  font-size: 15px;
 }
-#photo-rights strong { color: var(--mint); font-size: 15px; }
-#photo-rights p { margin-top: 4px; }
+#photo-rights h3 { color: var(--mint); }
+#photo-rights strong { color: var(--text); font-weight: 600; }
+#photo-rights p + p, #prompt p + p { margin-top: 10px; }
 #choices {
   display: grid;
   grid-template-columns: repeat(3,1fr);
@@ -220,6 +221,8 @@ li::before {
 #choices button:hover { color: white; }
 #choices [aria-pressed=true] { background: #203348; color: var(--mint); }
 #prompt {
+  word-break: normal;
+  letter-spacing: normal;
   margin-block: 14px 22px;
   background: #0a1421;
   border: 1px solid var(--line);
