@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080f19" />
+    <title>프로젝트 소개와 AI 활용법 · Earth</title>
+    <meta name="description" content="Earth에서 지형과 건물을 둘러보고 사진 근거를 확인하세요. AI로 공개 모델을 찾고, 사진과 실측 자료로 모델을 보완하는 방법을 안내합니다." />
+    <link rel="canonical" href="https://kds5601.github.io/earth/guide.html" />
+    <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
+    <link rel="describedby" href="./llms.txt" type="text/plain" title="Earth · AI 안내" />
+    <link rel="service-desc" href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json" type="application/json" title="Earth Assets · 공개 조회 API" />
+    <link rel="stylesheet" href="./guide.css?v=1" />
+    <script src="./guide.js?v=1" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Earth 프로젝트 소개와 AI 활용법",
+        "url": "https://kds5601.github.io/earth/guide.html",
+        "inLanguage": "ko",
+        "isPartOf": {"@type": "WebSite", "name": "Earth", "url": "https://kds5601.github.io/earth/"},
+        "about": {
+          "@type": "DataCatalog",
+          "name": "Earth Assets",
+          "url": "https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json",
+          "description": "지구와 지역별 지형, 건물 외관 모델의 ID, 버전과 원본 경로를 제공하는 공개 목록입니다."
+        },
+        "relatedLink": [
+          "https://kds5601.github.io/earth/llms.txt",
+          "https://github.com/KDS5601/earth-assets",
+          "https://raw.githubusercontent.com/KDS5601/earth-assets/main/AGENTS.md"
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="symbols">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+      <symbol id="pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.4-7.5 12-7.5 12S4.5 15.4 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+      <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V5a2 2 0 0 1 2-2h9"/></symbol>
+    </svg>
+    <header>
+      <nav class="wrap" aria-label="안내 메뉴">
+        <a class="brand" href="./"><img src="./globe/earth.svg" width="36" height="36" alt="" />Earth</a>
+        <div class="sections">
+          <a href="#explore">지도 사용법</a>
+          <a href="#ai">AI 활용법</a>
+          <a href="#resources">연결 자료</a>
+        </div>
+        <a class="return" href="./">지구 탐색 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <section class="intro" aria-labelledby="title">
+        <div class="lead">
+          <p class="eyebrow">프로젝트 소개</p>
+          <h1 id="title">사진과 실측으로<br />함께 만드는 <em>3D 지구</em></h1>
+          <p>Earth는 여러 사람이 같은 장소의 사진과 치수를 모아 지형과 건물의 3D 모델을 다듬는 프로젝트입니다. 지도에서는 모델을 미리 렌더링한 이미지로 살펴볼 수 있습니다.</p>
+          <div class="actions">
+            <a class="primary" href="./#shibati">스바티 둘러보기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a href="#request">AI에 요청하기 <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <figure>
+          <div class="diagram">
+            <img id="scene" src="./previews/shibati/slope-0-0-0.webp" alt="붉은 등롱이 걸린 광장과 주변 건물을 비스듬히 내려다본 외관 모델" width="1024" height="1024" />
+            <canvas id="coverage" width="1024" height="1024" hidden aria-label="부품별 사진 근거가 색으로 표시된 스바티 외관"></canvas>
+          </div>
+          <figcaption>
+            <a href="./#shibati"><svg aria-hidden="true"><use href="#pin"/></svg>충칭 스바티 · 등롱 광장</a>
+            <button id="evidence" type="button" aria-pressed="false" aria-controls="coverage legend" hidden>
+              사진 근거 <span class="switch" aria-hidden="true"></span>
+            </button>
+          </figcaption>
+          <div id="legend" class="legend" hidden>
+            <span>두 장 이상</span><span>한 장</span><span>윤곽만 확인</span><span>추정</span>
+          </div>
+          <p class="note" id="scene-status" role="status"></p>
+        </figure>
+      </section>
+
+      <section id="explore" aria-labelledby="explore-title">
+        <h2 id="explore-title">지도 사용법</h2>
+        <div class="steps">
+          <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+            <h3>장소 찾기</h3>
+            <p>지구를 드래그하고 휠이나 두 손가락으로 확대합니다. 검색창에는 ‘한라산’ 같은 장소 이름이나 <b>위도, 경도</b>를 입력합니다.</p>
+          </article>
+          <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-11 11zM11 6l3 3m-6 0 2 2m-5 1 3 3"/></svg>
+            <h3>거리 재기</h3>
+            <p><b>거리 측정</b>을 누르고 두 지점을 선택합니다. 표시된 값은 지형의 경사를 제외한 지구 표면 거리입니다. 건물 치수는 현장 실측이 필요합니다.</p>
+          </article>
+          <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+            <h3>사진 근거 확인하기</h3>
+            <p><b>지역 탐색</b>에서 스바티를 선택하고 <b>사진 근거</b>를 켭니다. 색은 부품마다 참고한 사진 수와 추정 범위를 나타냅니다. 사진이 많아도 실제 길이는 다를 수 있습니다.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="ai" aria-labelledby="ai-title">
+        <div>
+          <p class="eyebrow">AI 활용법</p>
+          <h2 id="ai-title">AI는 장소를 어떻게 알아볼까요?</h2>
+          <ol>
+            <li>
+              <h3>사진에서 단서를 찾습니다</h3>
+              <p>간판 글자와 건물 윤곽을 공개 자료와 대조합니다. 건물 이름을 알아내도 정확한 위치와 방향은 따로 확인해야 합니다.</p>
+            </li>
+            <li>
+              <h3>같은 모델과 부품을 찾습니다</h3>
+              <p>AI는 <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json">모델 목록</a>에서 이름과 위치를 확인하고, 모델 ID와 버전으로 원본을 찾습니다. 추가 사진은 같은 부품의 기존 근거와 비교합니다.</p>
+            </li>
+            <li>
+              <h3>보이는 범위와 실측을 구분합니다</h3>
+              <p>가려진 뒷면은 비워 둡니다. 현판의 실제 폭으로 축척을 맞췄다면 따로 잰 기둥 사이 거리로 오차를 확인합니다.</p>
+            </li>
+          </ol>
+        </div>
+        <div class="request" id="request">
+          <h3>AI에 보낼 요청</h3>
+          <p>웹이나 GitHub를 읽을 수 있는 AI에 아래 요청을 복사해 보내세요. 사진 작업은 기기 안에서 파일을 읽을 수 있는 AI로 진행하세요.</p>
+          <div id="choices" role="group" aria-label="요청 예시 선택" hidden>
+            <button type="button" aria-pressed="true" aria-controls="lookup">모델 찾기</button>
+            <button type="button" aria-pressed="false" aria-controls="photo">사진 분석</button>
+            <button type="button" aria-pressed="false" aria-controls="revise">모델 보완</button>
+          </div>
+          <div id="prompt">
+            <p id="lookup">Earth의 공개 모델 목록에서 한라산을 찾아 주세요. 모델 ID, 최신 등록 버전, 지형 범위와 출처를 알려 주세요. 목록에서 확인되지 않는 정보는 따로 표시해 주세요.</p>
+            <p id="photo" hidden>이 기기에서 사진 속 간판과 외관을 읽고 Earth의 공개 모델 목록과 대조해 주세요. 장소 후보와 근거, 확인할 수 없는 부분을 나눠 주세요. 사진 원본과 촬영 위치는 외부로 보내지 마세요.</p>
+            <p id="revise" hidden>Earth의 충칭 스바티 모델에서 사진으로 확인한 부분과 추정한 부분을 구분해 주세요. 정확도를 높이려면 어느 부분을 어떤 각도에서 더 찍거나 어떤 길이를 재면 좋을지 알려 주세요. 모델은 변경하지 마세요.</p>
+            <a href="./llms.txt">https://kds5601.github.io/<wbr>earth/llms.txt</a>
+          </div>
+          <div class="copy-row">
+            <button class="primary" type="button" id="copy-request" hidden><svg aria-hidden="true"><use href="#copy"/></svg>요청 복사</button>
+            <span id="copy-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="resources" aria-labelledby="resources-title">
+        <h2 id="resources-title">AI 연결 자료</h2>
+        <p>AI가 링크를 자동으로 읽지 못하면 <a href="./llms.txt">AI 안내 파일</a>의 내용을 직접 전달하세요. GitHub에 연결된 AI에는 <code>KDS5601/earth-assets</code> 저장소와 모델 이름을 알려 주세요.</p>
+        <div class="links">
+          <a href="./llms.txt">AI 안내 파일 <code>llms.txt</code></a>
+          <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/AGENTS.md">기여 지침 <code>AGENTS.md</code></a>
+          <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json">공개 모델 목록 <code>catalog.json</code></a>
+          <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/model.schema.json">모델 규격 <code>model.schema.json</code></a>
+          <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json">공개 조회 API <code>openapi.json</code></a>
+          <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/translate.openapi.json">로컬 변환 API <code>translate.openapi.json</code></a>
+        </div>
+        <p class="note">공개 자료는 읽기 전용입니다. 검증과 변환은 로컬 환경에서 실행하며, 모델 변경은 별도의 검토를 거칩니다. 기여 자료에서 얼굴, 차량 번호판, 주거 내부와 촬영 위치를 제외해 주세요.</p>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a href="./">← 지구 탐색으로 돌아가기</a>
+      <a href="https://github.com/KDS5601/earth-assets">Earth Assets <svg aria-hidden="true"><use href="#out"/></svg></a>
+    </footer>
+  </body>
+</html>

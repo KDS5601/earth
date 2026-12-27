@@ -45,7 +45,7 @@ function fail(error) {
   const retry = document.createElement('button');
   retry.textContent = '다시 시도';
   retry.onclick = () => location.reload();
-  $('splash').replaceChildren(p, retry);
+  $('splash').replaceChildren(p, retry, $('splash-guide'));
   hide('splash', false);
 }
 function closeSearch() {

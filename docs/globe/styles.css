@@ -199,6 +199,7 @@ svg {
   -webkit-backdrop-filter: blur(16px);
 }
 button.glass:hover,
+.guide-link.glass:hover,
 .zoom-pair button:hover,
 .card button:hover,
 .panel-head button:hover,
@@ -684,9 +685,14 @@ footer {
   margin-top: 8px;
 }
 #help a {
-  display: inline-block;
-  margin-top: 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
   color: var(--mint);
+}
+#help a svg {
+  width: 16px;
 }
 #help dl {
   display: grid;
@@ -729,6 +735,10 @@ footer {
 }
 #splash img {
   animation: spin 6s linear infinite;
+}
+#splash-guide {
+  position: absolute;
+  bottom: max(32px, env(safe-area-inset-bottom));
 }
 #splash p {
   line-height: 1.7;
@@ -1193,4 +1203,45 @@ button.primary:hover {
 }
 @media(max-width:340px){
   #site-tools button {padding:0 5px;min-width:34px;}
+}
+
+nav .guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--btn);
+  padding: 0 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+nav .guide-link svg {
+  color: var(--mint);
+}
+#credits .guide-link {
+  display: none;
+}
+@media (min-width: 971px) and (max-width: 1080px) {
+  header { gap: 14px; }
+  #finder { min-width: 0; }
+  kbd { display: none; }
+  nav { gap: 8px; }
+  nav .tool, nav .guide-link { padding-inline: 12px; }
+}
+@media (max-width: 900px) {
+  nav .guide-link { display: none; }
+  #credits .guide-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-block: -8px;
+    margin-right: 6px;
+    color: var(--mint);
+    font-size: 12px;
+    font-weight: 650;
+  }
+}
+@media (max-width: 340px) {
+  header { gap: 6px; }
+  nav { gap: 5px; }
 }

@@ -6,6 +6,10 @@ export const out = resolve(root, 'dist', 'explore');
 export async function build() {
   await mkdir(out, { recursive: true });
   for (const path of [
+    'guide.html',
+    'guide.css',
+    'guide.js',
+    'llms.txt',
     'globe/app.js',
     'globe/engine.js',
     'globe/sites.js',
