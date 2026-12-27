@@ -45,6 +45,18 @@ The project's original code and documentation are covered by a [custom license](
 
 If you use a personal Claude account, we recommend turning off [model improvement](https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings) before sharing project material. Anthropic may handle [conversations submitted as feedback](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training) separately.
 
-## Building previews
+## Detail on the globe
 
-The explorer loads one lazy 1280 × 896 PNG for Shibati. With the compatible Earth Assets checkout and its .NET 11 build in `out`, use `pnpm previews --buildings` to regenerate the static images. Review the PNG before publishing. Keep the source model, photographs and high-resolution materials outside this site.
+The globe uses a 3600 × 1800 overview and streams relief at 7200 × 3600 and 21600 × 10800. The finest level represents 233,280,000 [NOAA ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) samples, about 1.85 km apart north to south. Regenerate these layers with `pnpm relief` and the matching Earth Assets checkout containing `grids/relief60`. The 320 JPEG pages include gutters for filtering at boundaries. Zooming beyond the available survey in an unmodelled area does not reveal new structures.
+
+Use the Shibati marker, regional gallery, search or [direct link](https://kds5601.github.io/earth/#shibati). The globe material places the building render in its WGS84 tangent frame. Select the vertical or oblique projection, drag, zoom down to 5 m camera height, or fit the full area. Only nearby pre-rendered pages are fetched. The 1280 × 896 image is a gallery thumbnail. Each site projection has a 1024 and a 2048 overview plus a 4 × 4 set of 2048-pixel tiles with eight extra border pixels per edge. The two 8192-pixel views are pre-rendered. Heights, orientation and placement of this exterior study are approximate. Use the vertical view for ground coordinates.
+
+### Contributing another site
+
+Keep the editable model in Earth Assets. Add a WGS84 site definition and local camera parameters in `docs/globe/sites.js`, register the place in search and add its approved image set to the build. The site ID names the preview directory. Keep photographs, private locations, editable geometry and original materials outside this site. Check alignment with nearby areas in both views. The current close-up pass selects one site at a time.
+
+For this study use `pnpm previews --buildings` to refresh gallery previews. Bake the two transparent views in a new folder with Blender 5.3, then review the output before copying it into `docs/previews/shibati`.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/bake-shibati.py -- ../earth-assets/out/glb/v2/cn-cq-shibati-lantern-court.glb .cache/shibati-candidate full
+```

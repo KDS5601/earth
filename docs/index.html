@@ -10,14 +10,14 @@
     />
     <title>Earth · 지형 탐색</title>
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./globe/styles.css" />
+    <link rel="stylesheet" href="./globe/styles.css?v=surface1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js"></script>
+    <script type="module" src="./globe/app.js?v=surface1"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -250,7 +250,7 @@
         <dt>확대 · 축소</dt>
         <dd>휠, 두 손가락으로 확대, + / −</dd>
         <dt>지역 탐색</dt>
-        <dd>미리 렌더링한 지형과 건물 보기</dd>
+        <dd>지구 위에서 지형과 건물 확대</dd>
         <dt>좌표 확인</dt>
         <dd>지표 클릭 또는 터치</dd>
         <dt>거리 측정</dt>
@@ -264,8 +264,7 @@
       <h3>WGS84 · 1:1</h3>
       <p>적도 반지름 6,378,137 m · 극 반지름 6,356,752.31 m</p>
       <p>
-        지표와 해저의 모양은 NOAA ETOPO 2022 고도 자료로 미리 렌더링했습니다. 위도 기준으로 전 지구
-        격자는 약 18.5 km, 한국 주변은 약 1.85 km 간격입니다. 거리 측정은 지형 경사를 제외한 타원체
+        지표와 해저의 모양은 NOAA ETOPO 2022 고도 자료로 미리 렌더링했습니다. 위도 기준으로 전 지구의 상세 고도 표본은 약 1.85 km 간격입니다. 스바티처럼 모델이 등록된 구역을 확대하면 더 세밀한 건축 렌더가 나타납니다. 거리 측정은 지형 경사를 제외한 타원체
         기준입니다.
       </p>
       <p>
@@ -281,7 +280,7 @@
         </button>
       </div>
       <div class="scene-grid">
-        <button id="open-shibati" class="scene-feature" type="button" aria-label="충칭 스바티 등롱 광장 미리보기">
+        <button data-place="충칭 스바티" class="scene-feature" type="button" aria-label="지구에서 충칭 스바티 등롱 광장 확대">
           <img src="./previews/shibati.png" loading="lazy" width="1280" height="896" alt="" />
           <strong>충칭 스바티 · 등롱 광장<svg><use href="#arrow" /></svg></strong>
           <small>중국 충칭시 위중구 &nbsp;·&nbsp; 건물 외관 &nbsp;·&nbsp; 약 45 × 45 m</small>
@@ -311,25 +310,14 @@
           ><small>50 × 50 km &nbsp;·&nbsp; 33.3617° N, 126.5292° E</small>
         </button>
       </div>
-      <p>지형 미리보기를 선택하면 지구에서 해당 위치로 이동합니다.</p>
+      <p>구역을 선택하면 지구에서 해당 위치로 확대합니다. 스바티의 건물 배치와 치수는 추정값입니다.</p>
     </dialog>
-    <dialog id="shibati" class="glass" aria-labelledby="shibati-title">
-      <div class="panel-head">
-        <h2 id="shibati-title">충칭 스바티 · 등롱 광장</h2>
-        <button type="button" class="icon" id="close-shibati" aria-label="스바티 미리보기 닫기">
-          <svg><use href="#close" /></svg>
-        </button>
-      </div>
-      <img src="./previews/shibati.png" loading="lazy" width="1280" height="896"
-        alt="회색 기와지붕 사이로 돌계단이 이어지며 시계 건물 앞 광장에 붉은 등롱이 여러 줄 걸려 있습니다." />
-      <div class="scene-caption">
-        <div>
-          <strong>중국 충칭시 위중구 &nbsp;·&nbsp; 十八梯</strong>
-          <p>약 45 × 45 m 구간의 외관 시안입니다. 건물 위치와 치수, 재질은 추정값입니다.</p>
-        </div>
-        <button type="button" id="locate-shibati" class="primary">지구에서 보기</button>
-      </div>
-    </dialog>
+    <section id="site-tools" class="glass" hidden aria-label="건축물 보기">
+      <strong id="site-name"></strong>
+      <button type="button" id="top-view" aria-pressed="true" title="북쪽이 위로 향합니다">수직</button>
+      <button type="button" id="angle-view" aria-pressed="false" title="거리 방향으로 기울여 봅니다">사선</button>
+      <button type="button" id="site-fit" title="구역 전체 보기" aria-label="구역 전체 보기"><svg><use href="#zoom" /></svg></button>
+    </section>
     <div id="notice" role="status" hidden></div>
     <div id="splash" role="status">
       <img src="./globe/earth.svg" width="45" height="45" alt="" /><span

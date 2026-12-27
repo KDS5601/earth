@@ -1,10 +1,12 @@
-import { WGS84, HOME, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js';
+import { frameFor, siteAt, siteFocus, wrap } from './sites.js';
+import { tileShader, createPages } from './surface.js';
+import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 
 const rad = Math.PI / 180,
   radius = WGS84.a,
   k = (radius / WGS84.b) ** 2;
-const wrap = (x) => (((x % 360) + 540) % 360) - 180;
-export const lowLimit = 110000;
+
+export const lowLimit = MIN_HEIGHT;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (lat, lon) => [
   Math.cos(lat * rad) * Math.cos(lon * rad),
@@ -17,7 +19,7 @@ function position(p) {
   return [d[0] * r, (d[1] * r) / k, d[2] * r];
 }
 
-// A single screen triangle reprojects the two pre-rendered previews. No original
+// One ellipsoid pass samples overview, relief pages and site renders. No original
 // vertices, elevation buffers, model definitions or export endpoints are used.
 const vs = `#version 300 es
 out vec2 st;
@@ -33,6 +35,7 @@ uniform vec3 eye, normal, east, north;
 uniform vec2 span;
 uniform sampler2D planet, detail;
 uniform float rimStrength, gray;
+${tileShader}
 out vec4 color;
 const float PI=3.141592653589793;
 const vec3 K=vec3(1.0,1.006739497,1.0);
@@ -44,7 +47,7 @@ void main(){
   vec3 p=eye+d*((-b-sqrt(det))/a);
   vec3 n=normalize(p*K);
   vec2 coord=vec2(atan(-n.z,n.x),asin(clamp(n.y,-1.,1.)))*180./PI;
-  vec2 uv=vec2((coord.x+180.)/360.+0.5/2160.,((90.-coord.y)*6.+.5)/1081.);
+  vec2 uv=vec2((coord.x+180.)/360.,(90.-coord.y)/180.);
   // Ignore the 180-degree seam when estimating the filter footprint.
   vec2 dx=dFdx(uv),dy=dFdy(uv);
   dx.x-=round(dx.x);
@@ -54,6 +57,10 @@ void main(){
   vec2 inset=min(fine,1.-fine);
   vec3 regional=texture(detail,clamp(fine,vec2(0.),vec2(1.))).rgb;
   albedo=mix(albedo,regional,smoothstep(0.,.025,min(inset.x,inset.y)));
+  vec2 globalUV=vec2(fract((coord.x+180.)/360.),(90.-coord.y)/180.);
+  albedo=relief(albedo,globalUV,8.,0,level1);
+  albedo=relief(albedo,globalUV,24.,4,level2);
+  albedo=localSurface(albedo,st);
   vec3 view=normalize(-d);
   float rim=pow(1.-clamp(dot(view,n),0.,1.),2.35);
   float light=dot(n,normalize(normal*.64+north*.45-east*.48));
@@ -63,7 +70,7 @@ void main(){
   color=vec4(mix(rgb,vec3(dot(rgb,vec3(.26,.62,.12))),gray),1.);
 }`;
 
-async function previewRenderer(canvas) {
+async function previewRenderer(canvas, redraw) {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     depth: false,
@@ -89,7 +96,7 @@ async function previewRenderer(canvas) {
   await Promise.all(
     ['world', 'korea'].map(async (name, i) => {
       const image = new Image();
-      image.src = new URL('../previews/' + name + '.jpg', import.meta.url).href;
+      image.src = new URL('../previews/' + name + '.jpg?v=surface1', import.meta.url).href;
       await image.decode();
       gl.activeTexture(gl.TEXTURE0 + i);
       const target = gl.TEXTURE_2D;
@@ -103,7 +110,9 @@ async function previewRenderer(canvas) {
       gl.uniform1i(u(i ? 'detail' : 'planet'), i);
     }),
   );
-  return (eye, normal, east, north, sx, sy, rim, gray) => {
+  const applyPages = createPages(gl, u, redraw);
+  return (eye, normal, east, north, sx, sy, rim, gray, state) => {
+    applyPages(state);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT);
     for (const [key, value] of Object.entries({ eye, normal, east, north }))
@@ -121,7 +130,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
   document.getElementById('map').append(canvas);
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', '지구 지형 미리보기');
-  const show = await previewRenderer(canvas);
+  const show = await previewRenderer(canvas, redraw);
   const aura = document.getElementById('aura');
   let lat = HOME.lat,
     lon = HOME.lon,
@@ -136,7 +145,11 @@ export async function createGlobe({ paint, onClick, onMove }) {
     normal,
     focal,
     fovy,
-    gray = false;
+    gray = false,
+    activeSite = null,
+    preferred = 'plan',
+    angled = false,
+    vertical = 1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let autoFit = true;
   function redraw() {
@@ -149,8 +162,10 @@ export async function createGlobe({ paint, onClick, onMove }) {
         s = t * t * (3 - 2 * t),
         a = flight.from,
         b = flight.to;
-      lat = a.lat + (b.lat - a.lat) * s;
-      lon = wrap(a.lon + wrap(b.lon - a.lon) * s);
+      // Finish the geographic travel before diving through local scales.
+      const pan = b.h < 1000 && a.h > 10000 ? 1 - (1-s)**4 : s;
+      lat = a.lat + (b.lat - a.lat) * pan;
+      lon = wrap(a.lon + wrap(b.lon - a.lon) * pan);
       h =
         Math.exp(Math.log(a.h) * (1 - s) + Math.log(b.h) * s) + flight.lift * Math.sin(s * Math.PI);
       if (t >= 1) {
@@ -161,6 +176,19 @@ export async function createGlobe({ paint, onClick, onMove }) {
     normal = unit(lat, lon);
     east = unit(0, lon + 90);
     north = unit(lat + 90, lon);
+    const groundWidth = h * width / focal;
+    const groundHeight = h * height / focal;
+    const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight)+60) : null;
+    angled = Boolean(site && h < 450 && preferred === 'slope');
+    vertical = angled ? 1 / Math.cos(site.tilt * rad) : 1;
+    if (angled) {
+      const a = site.yaw * rad, c = Math.cos(a), s = Math.sin(a);
+      const e = east;
+      east = e.map((v,i)=>c*v+s*north[i]);
+      north = north.map((v,i)=>c*v-s*e[i]);
+    }
+    const frame = site ? frameFor(site,lat,lon,angled,groundWidth,groundHeight) : null;
+    activeSite = frame?.site || null;
     eye = position({ lat, lon }).map((v, i) => v + (normal[i] * h) / radius);
     const rim = clamp((h - 3100000) / 6100000, 0, 1);
     aura.hidden = !rim;
@@ -170,7 +198,8 @@ export async function createGlobe({ paint, onClick, onMove }) {
       aura.style.width = (focal * radius * 2.5) / Math.sqrt(h * (2 * radius + h)) + 'px';
       aura.style.opacity = rim;
     }
-    show(eye, normal, east, north, width / (2 * focal), height / (2 * focal), rim, gray);
+    show(eye, normal, east, north, width / (2 * focal), vertical * height / (2 * focal), rim, gray,
+      {lat,lon,h,width:groundWidth,height:groundHeight*vertical,screenWidth:canvas.width,frame});
     paint();
   }
   function fitHeight() {
@@ -195,14 +224,14 @@ export async function createGlobe({ paint, onClick, onMove }) {
     const z = -dot(delta, normal);
     return {
       x: width / 2 + (focal * dot(east, delta)) / z,
-      y: height / 2 - (focal * dot(north, delta)) / z,
+      y: height / 2 - (focal * dot(north, delta)) / (z * vertical),
     };
   }
   function pick(x, y) {
     if (!eye) return null;
     const d = normal.map(
       (v, i) =>
-        -v + (east[i] * (x - width * 0.5)) / focal + (north[i] * (height * 0.5 - y)) / focal,
+        -v + (east[i] * (x - width * 0.5)) / focal + (vertical * north[i] * (height * 0.5 - y)) / focal,
     );
     const scaled = (a, b) => dot(a, b) + (k - 1) * a[1] * b[1];
     const a = scaled(d, d),
@@ -258,8 +287,10 @@ export async function createGlobe({ paint, onClick, onMove }) {
     if (Math.hypot(p.x - down.x, p.y - down.y) > 4) maybeClick = false;
     const speed = (2 * h * Math.tan(fovy / 2)) / height / WGS84.a / rad;
     if (pointers.size === 1) {
-      lon = wrap(lon - ((p.x - a.x) * speed) / Math.max(0.12, Math.cos(lat * rad)));
-      lat = clamp(lat + (p.y - a.y) * speed, -90, 90);
+      const angle = angled && activeSite ? activeSite.yaw * rad : 0;
+      const dx = p.x - a.x, dy = (p.y - a.y)*vertical;
+      lon = wrap(lon - ((dx*Math.cos(angle) + dy*Math.sin(angle)) * speed) / Math.max(0.015, Math.cos(lat * rad)));
+      lat = clamp(lat + (dy*Math.cos(angle)-dx*Math.sin(angle)) * speed, -90, 90);
     } else if (pointers.size === 2) {
       const next = separation();
       if (pinch > 1 && next > 1) h = clamp((h * pinch) / next, lowLimit, MAX_HEIGHT);
@@ -281,13 +312,18 @@ export async function createGlobe({ paint, onClick, onMove }) {
   canvas.addEventListener('pointercancel', cancel);
   canvas.addEventListener('lostpointercapture', cancel);
   canvas.addEventListener('pointerleave', () => onMove(null));
-  canvas.addEventListener(
+  canvas.parentElement.parentElement.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
       flight = null;
       autoFit = false;
-      const before = pick(e.clientX, e.clientY);
+      let before = pick(e.clientX, e.clientY);
+      if (h > 180 && h < 4500000) {
+        const nearby = siteAt({lat,lon},h*1.2);
+        const mark = nearby && project(nearby);
+        if (mark && Math.hypot(e.clientX-mark.x,e.clientY-mark.y)<32) before = nearby;
+      }
       const delta = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? height : 1);
       const next = clamp(h * Math.exp(clamp(delta * 0.002, -0.6, 0.6)), lowLimit, MAX_HEIGHT);
       if (before && next < h) {
@@ -311,8 +347,17 @@ export async function createGlobe({ paint, onClick, onMove }) {
     redraw,
     resize,
     center: () => ({ lat, lon }),
+    site: () => activeSite,
+    sloped: () => angled,
+    setView: (view) => { preferred = view; redraw(); },
+    visit: (site, view = 'slope', fit = false) => {
+      preferred = view;
+      const height = fit ? (view === 'slope' ? 68 : 84) : (site.approachHeight || 22);
+      flyTo({ ...siteFocus(site,fit?view:null), height }, fit ? .48 : 1.6);
+    },
     height: () => h,
     home: () => {
+      preferred = 'plan';
       flyTo({ ...HOME, height: fitHeight() });
       autoFit = true;
     },

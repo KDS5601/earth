@@ -1,4 +1,5 @@
-import { createGlobe, lowLimit } from './engine.js';
+import { sites, siteAt } from './sites.js';
+import { createGlobe, lowLimit } from './engine.js?v=surface1';
 import {
   distanceLabel,
   measureLabel,
@@ -7,8 +8,8 @@ import {
   scaleStep,
   geodesicPath,
   surfaceDistance,
-} from './geo.js';
-import { places, searchPlaces } from './places.js';
+} from './geo.js?v=surface1';
+import { places, searchPlaces } from './places.js?v=surface1';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -98,19 +99,21 @@ function listPlaces() {
   ans.setAttribute('aria-expanded', 'true');
   focusSuggestion(-1);
 }
-const shibati = places.find((place) => place.name === '충칭 스바티');
-function openShibati() {
+function visitSite(site) {
   $('scenes').close();
-  closeSearch();
   closeLayers();
-  if (!$('shibati').open) $('shibati').showModal();
+  closeSearch();
+  if (measuring) toggleMeasure(false);
+  showPoint(null);
+  earth.visit(site);
 }
-function navigate(place, locateOnly = false) {
+function navigate(place) {
   closeSearch();
   ans.value = '';
   hide('clear');
   ans.blur();
-  if (!measuring && !locateOnly && place === shibati) return openShibati();
+  const site = siteAt(place, 32);
+  if (site && !measuring) return visitSite(site);
   if (!measuring) showPoint(place);
   else addMeasure(place);
   if (measuring && segment.length === 2) earth.fitSegment(...segment);
@@ -153,6 +156,7 @@ function toggleMeasure(flag) {
   closeLayers();
   showPoint(null);
   measuring = flag;
+  if (flag) earth.setView('plan');
   document.body.classList.toggle('measuring', flag);
   $('measure').setAttribute('aria-pressed', flag);
   hide('measure-card', !flag);
@@ -220,7 +224,18 @@ function resize() {
   earth?.resize();
 }
 
+const pins = [];
 function makeLabels() {
+  for (const site of sites) {
+    const button = document.createElement('button');
+    button.className = 'site-pin';
+    button.textContent = site.name;
+    button.title = '지구에서 ' + site.name + ' 확대';
+    button.onclick = () => visitSite(site);
+    button.hidden = true;
+    $('labels').append(button);
+    pins.push({site, button});
+  }
   places.forEach((p) => {
     if (p.kind !== 'city') return;
     const button = document.createElement('button');
@@ -239,6 +254,26 @@ function makeLabels() {
 function drawLabels() {
   const visible = $('show-labels').checked && earth.height() > 130000;
   const occupied = [];
+  const altitude = earth.height();
+  const active = earth.site();
+  for (const {site, button} of pins) {
+    const c = earth.project(site, .15);
+    const show = c && !measuring && altitude > 240 && altitude < 30000000 &&
+      c.x > 48 && c.x < w-48 && c.y > 56 && c.y < h-38;
+    button.hidden = !show;
+    if (show) {
+      button.style.left=c.x+'px';
+      button.style.top=c.y+'px';
+      occupied.push(c);
+    }
+  }
+  const showView = active && !measuring && !selected && altitude < 240;
+  hide('site-tools',!showView);
+  if(showView){
+    $('site-name').textContent=active.name;
+    $('top-view').setAttribute('aria-pressed',String(!earth.sloped()));
+    $('angle-view').setAttribute('aria-pressed',String(earth.sloped()));
+  }
   if (selected) {
     const mark = earth.project(selected);
     if (mark) occupied.push(mark);
@@ -375,6 +410,7 @@ function resetView() {
   closeLayers();
   closeSearch();
   if (!measuring) showPoint(null);
+  if(sites.some(p=>location.hash==='#'+p.id))history.replaceState(null,'',location.pathname+location.search);
   earth.home();
 }
 function bindControls() {
@@ -383,16 +419,12 @@ function bindControls() {
     closeSearch();
     $('scenes').showModal();
   };
-  $('open-shibati').onclick = openShibati;
-  $('locate-shibati').disabled = false;
-  $('locate-shibati').onclick = () => {
-    $('shibati').close();
-    if (measuring) toggleMeasure(false);
-    navigate(shibati, true);
+  $('top-view').onclick = () => earth.setView('plan');
+  $('angle-view').onclick = () => earth.setView('slope');
+  $('site-fit').onclick = () => {
+    const site = earth.site();
+    if(site) earth.visit(site,earth.sloped()?'slope':'plan',true);
   };
-  $('shibati').addEventListener('close', () => {
-    if (location.hash === '#shibati') history.replaceState(null, '', location.pathname + location.search);
-  });
   $('close-scenes').onclick = () => $('scenes').close();
   for (const link of document.querySelectorAll('[data-place]')) {
     link.onclick = () => {
@@ -436,7 +468,7 @@ function bindControls() {
   $('stop').onclick = () => toggleMeasure(false);
   $('dismiss-point').onclick = () => showPoint(null);
   $('zoom-here').onclick = () =>
-    earth.flyTo({ ...selected, height: Math.max(35, earth.height() * 0.18) }, 1.05);
+    earth.flyTo({ ...selected, height: Math.max(lowLimit, earth.height() * 0.18) }, 1.05);
   $('copy').onclick = async () => {
     const coords = plainCoords(selected);
     try {
@@ -486,7 +518,6 @@ function bindControls() {
     if (
       $('help').open ||
       $('scenes').open ||
-      $('shibati').open ||
       e.metaKey ||
       e.ctrlKey ||
       e.altKey ||
@@ -509,20 +540,18 @@ function bindControls() {
     else if (k === '-') earth.zoom(2.05);
   });
 }
-// A direct preview link also works while the globe loads or if WebGL is unavailable.
-$('close-shibati').onclick = () => $('shibati').close();
-$('locate-shibati').disabled = true;
-const followSceneLink = () => {
-  if (location.hash === '#shibati') openShibati();
-};
-window.addEventListener('hashchange', followSceneLink);
-followSceneLink();
+function followSceneLink() {
+  const site = sites.find(p => location.hash === '#'+p.id);
+  if(site) visitSite(site);
+}
 resize();
 window.addEventListener('resize', resize);
 try {
   earth = await createGlobe({ notify, onClick, onMove, paint, fail });
   makeLabels();
   bindControls();
+  window.addEventListener('hashchange', followSceneLink);
+  followSceneLink();
   earth.redraw();
 } catch (error) {
   console.error(error);

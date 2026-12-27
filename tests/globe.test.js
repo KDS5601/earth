@@ -25,6 +25,8 @@ test('explorer only requests static previews and contains no model delivery path
   const files = [
     'index.html',
     'globe/engine.js',
+    'globe/sites.js',
+    'globe/surface.js',
     'globe/app.js',
     'globe/geo.js',
     'globe/places.js',
@@ -114,6 +116,58 @@ test('Shibati search and local preview only use pre-rendered pixels', async () =
   assert.equal(offset, png.length);
   assert.deepEqual(chunks, ['IHDR', 'IDAT', 'IEND']);
   const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="shibati"/);
+  assert.doesNotMatch(html, /<dialog id="shibati"/);
+  assert.match(html, /id="top-view"/);
+  assert.match(html, /id="angle-view"/);
   assert.match(html, /src="\.\/previews\/shibati\.png" loading="lazy"/);
+});
+
+
+import { sites, siteFocus, siteAt, frameFor, terrainTiles } from '../docs/globe/sites.js';
+test('model pixels follow the WGS84 site on the same globe', () => {
+  const site=sites[0];
+  assert.equal(siteAt(site,1).id,'shibati');
+  assert.equal(siteAt({lat:37,lon:127},1000),undefined);
+  for(const view of ['plan','slope']){
+    const origin=siteFocus(site,view);
+    const frame=frameFor(site,origin.lat,origin.lon,view==='slope',52,52);
+    close(frame.origin[0],.5,1e-7);
+    close(frame.origin[1],.5,1e-7);
+    close(Math.hypot(...frame.dx),.5);
+    const zoom=frameFor(site,origin.lat,origin.lon,view==='slope',26,26);
+    close(Math.hypot(...zoom.dx),.25);
+    const next=frameFor(site,origin.lat+.00005,origin.lon,view==='slope',52,52);
+    assert.notDeepEqual(frame.origin,next.origin);
+  }
+  assert.equal(frameFor(site,site.lat+1,site.lon,false,100,100),null);
+  const wrapped=terrainTiles(0,179.99,450000,450000,24);
+  assert.ok(wrapped.some(t=>t.x===0) && wrapped.some(t=>t.x===23));
+  for(const lat of [-90,90]) assert.ok(terrainTiles(lat,0,1e5,1e5,24).every(t=>t.y>=0&&t.y<12));
+});
+test('all relief and site tiles exist with their required dimensions',async()=>{
+  const asset = async path=>readFile(new URL('../docs/previews/'+path,import.meta.url));
+  const jpeg=await import('jpeg-js');
+  for (const level of [1,2]){
+    const cols=level===1 ? 8:24;
+    for(let x=0;x<cols;x++)for(let y=0;y<cols/2;y++){
+      const data=await asset('relief/'+level+'-'+x+'-'+y+'.jpg');
+      assert.equal(data.readUInt16BE(0),0xffd8);
+      if(x===0 && y===0){
+        const image=jpeg.default.decode(data);
+        assert.equal(image.width,912);
+        assert.equal(image.height,912);
+      }
+    }
+  }
+  for(const view of ['plan','slope'])for(const level of [0,1,2]){
+    const n=level===2?4:1;
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const bytes=await asset('shibati/'+view+'-'+level+'-'+x+'-'+y+'.webp');
+      assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+      const width=bytes.readUIntLE(24,3)+1;
+      assert.equal(width,[1024,2048,2064][level]);
+      assert.equal(bytes.readUIntLE(27,3)+1,width);
+      assert.equal(bytes[20]&0x0c,0);
+    }
+  }
 });

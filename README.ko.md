@@ -47,6 +47,18 @@ WebGL 2를 지원하는 브라우저에서 [로컬 탐색 화면](http://127.0.0
 
 Claude 개인용 계정에서 프로젝트 자료를 다룰 때는 [모델 개선 설정](https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings)을 확인하고, 학습용 데이터 제공을 꺼 두는 것을 권장합니다. [피드백으로 제출한 대화](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training)는 별도로 처리될 수 있습니다.
 
-## 건물 미리보기
+## 지구 위에서 확대하기
 
-스바티는 지역 탐색이나 장소 검색에서 선택하면 1,280 × 896 PNG 한 장으로 표시합니다. Earth Assets의 호환 버전을 .NET 11로 `out`에 빌드하고 `pnpm previews --buildings`를 실행하면 정적 이미지를 다시 만듭니다. 게시 전 렌더링 결과를 검토합니다. 원본 사진, 모델과 고해상도 재질은 웹에 포함하지 않습니다.
+처음에는 3,600 × 1,800 지구를 보여 주고 확대하면 7,200 × 3,600, 21,600 × 10,800 수준의 지형을 필요한 만큼 불러옵니다. [NOAA ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) 고도 표본 2억 3,328만 개를 사용하며 남북 방향으로 약 1.85km 간격입니다. 상세 모델을 만들지 않은 곳은 확대하더라도 개별 건물이 표시되지 않습니다. 원본 저장소의 `grids/relief60`을 준비하고 `pnpm relief`를 실행하면 전 지구 개관과 확대용 JPEG 320장을 다시 만듭니다.
+
+지구에서 충칭 스바티 표식을 누르거나 [스바티 바로가기](https://kds5601.github.io/earth/#shibati)를 엽니다. 같은 지구 화면에서 이동과 확대, 수직·사선 전환, 구역 전체 보기를 지원합니다. 카메라 최저 높이는 5m입니다. 기존 PNG는 지역 탐색 메뉴의 축소판으로 사용합니다. 실제 표면은 1,024·2,048픽셀 개관과 방향별 8,192 × 8,192 렌더 타일로 구성됩니다. 사선은 미리 렌더링한 시점이며 부지 배치와 치수는 추정입니다. 지표 좌표는 수직 보기에서 확인하는 것이 좋습니다.
+
+### 다른 장소 기여하기
+
+편집할 모델은 Earth Assets에서 관리합니다. `docs/globe/sites.js`에 장소 ID, WGS84 기준점, 회전각, 렌더 범위와 시점 정보를 적고 검색과 빌드에도 새 장소를 등록합니다. 해당 ID의 미리보기 폴더에는 공개를 검토한 렌더만 둡니다. 원본 사진, 개별 촬영 좌표, 원본 메시와 재질은 웹에 게시하지 않습니다. 현재 근접 화면에서는 한 번에 한 장소를 표시합니다.
+
+스바티 축소판은 `pnpm previews --buildings`로 갱신합니다. 실제 지구 표면용 WebP는 Blender 5.3에서 아래 명령으로 새 폴더에 렌더링한 다음 정렬을 확인하고 `docs/previews/shibati`에 반영합니다.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/bake-shibati.py -- ../earth-assets/out/glb/v2/cn-cq-shibati-lantern-court.glb .cache/shibati-candidate full
+```

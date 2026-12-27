@@ -1,4 +1,4 @@
-import { parseLatLon, plainCoords } from './geo.js';
+import { parseLatLon, plainCoords } from './geo.js?v=surface1';
 
 // Curated camera targets, not surveyed boundaries. Order sets collision priority on the globe.
 const data = [

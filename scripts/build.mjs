@@ -8,6 +8,8 @@ export async function build() {
   for (const path of [
     'globe/app.js',
     'globe/engine.js',
+    'globe/sites.js',
+    'globe/surface.js',
     'globe/geo.js',
     'globe/places.js',
     'globe/styles.css',
@@ -19,6 +21,15 @@ export async function build() {
     'previews/halla-terrain.jpg',
   ]) {
     await cp(resolve(root, 'docs', path), resolve(out, path));
+  }
+  // Include only the named image levels. Source files never enter this build.
+  for (const [folder, level, columns] of [['relief',1,8],['relief',2,24],['shibati',0,1],['shibati',1,1],['shibati',2,4]]) {
+    const relief = folder === 'relief';
+    for (let x=0;x<columns;x++) for(let y=0;y<(relief?columns/2:columns);y++)
+      for(const view of relief?['']:['plan-','slope-']){
+        const file = 'previews/'+folder+'/'+view+level+'-'+x+'-'+y+(relief?'.jpg':'.webp');
+        await cp(resolve(root,'docs',file),resolve(out,file));
+      }
   }
   await copyFile(
     resolve(root, 'node_modules/geographiclib-geodesic/geographiclib-geodesic.min.js'),

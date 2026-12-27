@@ -10,7 +10,8 @@
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test",
-    "previews": "node scripts/previews.mjs"
+    "previews": "node scripts/previews.mjs",
+    "relief": "node scripts/relief-tiles.mjs"
   },
   "dependencies": {
     "geographiclib-geodesic": "2.2.0",

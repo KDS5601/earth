@@ -5,7 +5,7 @@ export const WGS84 = Object.freeze({
   b: 6356752.314245179,
 });
 export const HOME = Object.freeze({ lat: 32, lon: 128 });
-export const MIN_HEIGHT = 35;
+export const MIN_HEIGHT = 5;
 export const MAX_HEIGHT = 80000000;
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
