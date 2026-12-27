@@ -12,14 +12,14 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="help" href="./guide.html" />
     <link rel="describedby" type="text/plain" href="./llms.txt" title="Earth · AI 안내" />
-    <link rel="stylesheet" href="./globe/styles.css?v=guide1" />
+    <link rel="stylesheet" href="./globe/styles.css?v=ship2" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js?v=guide1"></script>
+    <script type="module" src="./globe/app.js?v=ship2"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -292,6 +292,11 @@
         </button>
       </div>
       <div class="scene-grid">
+        <button data-place="서울함공원" class="scene-feature scene-park" type="button" aria-label="서울함공원으로 이동">
+          <img src="./previews/seoul-ship/card.webp" loading="lazy" width="1440" height="1080" alt="" />
+          <strong>서울함공원<svg><use href="#arrow" /></svg></strong>
+          <small>서울 마포구 · 서울함과 잠수정 등 전시 7곳</small>
+        </button>
         <button data-place="충칭 스바티" class="scene-feature" type="button" aria-label="지구에서 충칭 스바티 등롱 광장 확대">
           <img src="./previews/shibati/card.webp" loading="lazy" width="1440" height="1080" alt="" />
           <strong>충칭 스바티 · 등롱 광장<svg><use href="#arrow" /></svg></strong>
@@ -322,10 +327,11 @@
           ><small>50 × 50 km &nbsp;·&nbsp; 33.3617° N, 126.5292° E</small>
         </button>
       </div>
-      <p>구역을 선택하면 지구에서 해당 위치로 확대합니다. 스바티의 건물 배치와 치수는 추정값입니다.</p>
+      <p>서울함공원에서는 ‘전시 보기’로 내부를 둘러볼 수 있습니다. 전시물과 건물의 배치·치수는 추정값입니다.</p>
     </dialog>
-    <section id="site-tools" class="glass" hidden aria-label="건축물 보기">
+    <section id="site-tools" class="glass" hidden aria-label="장소 보기">
       <strong id="site-name"></strong>
+      <button type="button" id="open-exhibits" aria-haspopup="dialog" aria-controls="exhibits" hidden>전시 보기 <span>7</span></button>
       <button type="button" id="top-view" aria-pressed="true" title="북쪽이 위로 향합니다">수직</button>
       <button type="button" id="angle-view" aria-pressed="false" title="거리 방향으로 기울여 봅니다">사선</button>
       <button type="button" id="evidence-toggle" aria-pressed="false" aria-controls="evidence-key" title="부품별 사진 근거 표시">사진 근거</button>
@@ -334,6 +340,37 @@
       </div>
       <button type="button" id="site-fit" title="구역 전체 보기" aria-label="구역 전체 보기"><svg><use href="#zoom" /></svg></button>
     </section>
+    <p class="park-note" id="park-note" hidden>서울함 앞갑판 · 공원 대표 위치 · 배치 추정</p>
+    <dialog id="exhibits" class="glass" aria-labelledby="gallery-title">
+      <div class="panel-head">
+        <div>
+          <p>서울함공원 <span>전시 7곳</span></p>
+          <h2 id="gallery-title"></h2>
+        </div>
+        <button type="button" id="close-exhibits" class="icon" aria-label="전시 닫고 지도로 돌아가기">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div class="gallery-layout">
+        <div class="gallery-list" id="gallery-list" role="group" aria-label="전시 선택"></div>
+        <div class="gallery-content">
+          <div class="gallery-stage" id="gallery-stage">
+            <img id="exhibit-image" alt="" draggable="false" width="4000" height="2536" />
+            <span id="exhibit-status" role="status"></span>
+            <div class="gallery-zoom">
+              <button type="button" id="exhibit-minus" aria-label="전시 축소">−</button>
+              <button type="button" id="exhibit-plus" aria-label="전시 확대">＋</button>
+              <button type="button" id="exhibit-fit">화면 맞춤</button>
+            </div>
+          </div>
+          <div class="gallery-caption">
+            <div role="group" id="gallery-views" aria-label="시점 선택"></div>
+            <small id="gallery-position" aria-live="polite"></small>
+          </div>
+          <p class="gallery-help">사진에서 확인한 부분을 재현한 독립 장면입니다. 전시 사이의 거리와 방향은 미확인입니다.</p>
+        </div>
+      </div>
+    </dialog>
     <div id="notice" role="status" hidden></div>
     <div id="splash" role="status">
       <img src="./globe/earth.svg" width="45" height="45" alt="" /><span

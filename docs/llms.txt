@@ -66,5 +66,6 @@ GitHub runs automated checks on PRs. Codex reviews proposals together only when 
 - [Local HTTP, CLI and MCP workflow](https://raw.githubusercontent.com/KDS5601/earth-assets/main/TRANSLATION.md)
 - [Review procedure](https://raw.githubusercontent.com/KDS5601/earth-assets/main/REVIEW.md)
 - [Shibati exterior preview](https://kds5601.github.io/earth/#shibati)
+- [Seoul Battleship Park](https://kds5601.github.io/earth/#seoul-ship) · 서울함공원. Seven independent v2 exhibits share a search reference. Do not infer distances between them. Find the source records by searching for 서울함공원 in the model catalog.
 
 GitHub Pages and GitHub Raw provide read-only resources. Model operations require a local Earth Assets checkout or a connected local tool. Discover supported operations with GET /v1/capabilities or earth_capabilities. Send only permitted JSON to a trusted local service. Reviews, repository changes and publishing require separate authorization.

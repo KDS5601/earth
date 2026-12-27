@@ -1,6 +1,7 @@
 import { cp, mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { exhibits, park, parkRoot, thumbnail, still } from '../docs/globe/park.js';
 const root = resolve(import.meta.dirname, '..');
 export const out = resolve(root, 'dist', 'explore');
 export async function build() {
@@ -16,6 +17,8 @@ export async function build() {
     'globe/surface.js',
     'globe/geo.js',
     'globe/places.js',
+    'globe/park.js',
+    'globe/gallery.js',
     'globe/styles.css',
     'globe/earth.svg',
     'previews/world.jpg',
@@ -23,13 +26,22 @@ export async function build() {
     'previews/shibati/card.webp',
     'previews/shibati/plan-evidence.webp',
     'previews/shibati/slope-evidence.webp',
+    parkRoot + '/card.webp',
+    parkRoot + '/plan-evidence.webp',
+    parkRoot + '/slope-evidence.webp',
+    ...exhibits.flatMap(exhibit => [
+      thumbnail(exhibit), ...exhibit.views.map((_, i) => still(exhibit, i)),
+    ]),
     'previews/seoul-terrain.jpg',
     'previews/halla-terrain.jpg',
   ]) {
     await cp(resolve(root, 'docs', path), resolve(out, path));
   }
   // Include only the named image levels. Source files never enter this build.
-  for (const [folder, level, columns] of [['relief',1,8],['relief',2,24],['shibati',0,1],['shibati',1,1],['shibati',2,4]]) {
+  for (const [folder, level, columns] of [
+    ['relief',1,8],['relief',2,24],
+    ...['shibati',park.id].flatMap(id=>[[id,0,1],[id,1,1],[id,2,4]]),
+  ]) {
     const relief = folder === 'relief';
     for (let x=0;x<columns;x++) for(let y=0;y<(relief?columns/2:columns);y++)
       for(const view of relief?['']:['plan-','slope-']){

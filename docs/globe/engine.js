@@ -1,5 +1,5 @@
-import { frameFor, siteAt, siteFocus, wrap } from './sites.js?v=daylight1';
-import { tileShader, createPages } from './surface.js?v=daylight1';
+import { frameFor, siteAt, siteFocus, wrap } from './sites.js?v=ship2';
+import { tileShader, createPages } from './surface.js?v=ship2';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 
 const rad = Math.PI / 180,
@@ -354,7 +354,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     setView: (view) => { preferred = view; redraw(); },
     visit: (site, view = 'slope', fit = false) => {
       preferred = view;
-      const height = fit ? (view === 'slope' ? 68 : 84) : (site.approachHeight || 22);
+      const height = fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (site.approachHeight || 22);
       flyTo({ ...siteFocus(site,fit?view:null), height }, fit ? .48 : 1.6);
     },
     height: () => h,

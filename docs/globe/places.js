@@ -1,4 +1,5 @@
 import { parseLatLon, plainCoords } from './geo.js?v=surface1';
+import { park, exhibits } from './park.js?v=ship2';
 
 // Curated camera targets, not surveyed boundaries. Order sets collision priority on the globe.
 const data = [
@@ -90,7 +91,20 @@ export const places = data.map(([name, english, area, lat, lon, height, kind = '
   height,
   kind,
 }));
-const popular = ['대법원', '서울', '경복궁', '제주도', '도쿄', '뉴욕'];
+const parkPoint = { kind: 'landmark', lat: park.lat, lon: park.lon, height: park.approachHeight };
+places.push({
+  ...parkPoint, name: park.name, english: 'Seoul Battleship Park', area: '서울 마포구 · 전시 7곳',
+  aliases: ['서울함', '망원한강공원', '서울함 공원', '서울함공원 전시', 'Seoul Naval Park'],
+});
+for (const exhibit of exhibits) {
+  places.push({
+    ...parkPoint, name: exhibit.name, english: exhibit.english, area: park.name + ' · 전시',
+    aliases: [...exhibit.aliases, ...exhibit.views, exhibit.id, 'kr-seoul-park-' + exhibit.id,
+      '서울함 ' + exhibit.name, park.name + ' ' + exhibit.name],
+    exhibit,
+  });
+}
+const popular = [park.name, '충칭 스바티', '대법원', '서울', '경복궁', '제주도', '도쿄', '뉴욕'];
 const fold = (v) => v.toLowerCase().replaceAll(/\s/g, '');
 export function searchPlaces(term) {
   const keyword = fold(term);
@@ -98,7 +112,7 @@ export function searchPlaces(term) {
   const loc = parseLatLon(term);
   if (loc) return [{ ...loc, name: plainCoords(loc), area: 'WGS84', height: 3400, kind: 'point' }];
   const rank = (p) => {
-    const names = [fold(p.name), fold(p.english), fold(p.area)];
+    const names = [p.name, p.english, p.area, ...(p.aliases || [])].map(fold);
     if (names.includes(keyword)) return 0;
     if (names.some((n) => n.startsWith(keyword))) return 1;
     if (names.some((n) => n.includes(keyword))) return 2;
@@ -112,5 +126,10 @@ export function searchPlaces(term) {
   return places
     .filter((p) => rank(p) < 4)
     .sort((a, b) => rank(a) - rank(b))
-    .slice(0, 8);
+    .slice(0, 8)
+    .map(p => {
+      if (!p.exhibit) return p;
+      const match = p.exhibit.views.findIndex(label => fold(label) === keyword);
+      return { ...p, shot: Math.max(0, match) };
+    });
 }

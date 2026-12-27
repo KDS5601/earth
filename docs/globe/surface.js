@@ -1,4 +1,4 @@
-import { terrainTiles } from './sites.js';
+import { terrainTiles } from './sites.js?v=ship2';
 
 // A fixed GPU working set, indexed by a tiny page table. Pixel data stays
 // inside the globe material. The browser never requests editable scene files.
@@ -7,7 +7,7 @@ uniform highp sampler2DArray pages;
 uniform sampler2D tableMap, siteBase, evidenceMap;
 uniform float evidenceMode;
 uniform vec2 siteOrigin, siteDx, siteDy;
-uniform float level1, level2, siteStrength, fineMix;
+uniform float level1, level2, siteStrength, fineMix, siteSide;
 vec3 relief(vec3 base,vec2 uv,float cols,int row0,float strength) {
   if(strength<=0.)return base;
   vec2 g=clamp(uv,vec2(0.),vec2(.9999999))*vec2(cols,cols*.5);
@@ -22,7 +22,7 @@ vec3 localSurface(vec3 base,vec2 screen) {
   // At neighbourhood scale the survey is much sparser than the render.
   // A subdued metre grid makes uncovered ground explicit without faking streets.
   float cell=length(siteDx)*2.;
-  vec2 m=(uv-.5)*52.;
+  vec2 m=(uv-.5)*siteSide;
   vec2 grid=abs(fract(m/5.+.5)-.5)/max(fwidth(m/5.),vec2(.000001));
   float line=1.-smoothstep(.18,.9,min(grid.x,grid.y));
   float fade=1.-smoothstep(2.,14.,cell);
@@ -165,6 +165,7 @@ export function createPages(gl,u,redraw){
     const queue=[],base=[];
     if(frame){
       const {origin,dx,dy,site,extent}=frame;
+      gl.uniform1f(u('siteSide'),site.side);
       gl.uniform2fv(u('siteOrigin'),origin);
       gl.uniform2fv(u('siteDx'),dx);
       gl.uniform2fv(u('siteDy'),dy);

@@ -1,10 +1,12 @@
 import { WGS84 } from './geo.js?v=surface1';
+import { park } from './park.js?v=ship2';
 
 // Orthographic tile sheets. Offsets are metres in each site's own XY frame.
 // A local site contributes pixels only where its alpha channel has coverage.
 export const sites = [
   { id: 'shibati', evidence: true, name: '충칭 스바티', lat: 29.5552, lon: 106.5698, yaw: 153,
     side: 52, target: [0, 2, 5], tilt: 53, focus: [0, 11], approachHeight: 20 },
+  park,
 ];
 const rad = Math.PI/180;
 export const wrap = (x) => ((x+540)%360+360)%360-180;

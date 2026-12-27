@@ -1,5 +1,7 @@
-import { sites, siteAt } from './sites.js?v=daylight1';
-import { createGlobe, lowLimit } from './engine.js?v=daylight1';
+import { sites, siteAt } from './sites.js?v=ship2';
+import { createGlobe, lowLimit } from './engine.js?v=ship2';
+import { park, parseExhibit } from './park.js?v=ship2';
+import { createGallery } from './gallery.js?v=ship2';
 import {
   distanceLabel,
   measureLabel,
@@ -9,7 +11,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=surface1';
+import { places, searchPlaces } from './places.js?v=ship2';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -99,13 +101,22 @@ function listPlaces() {
   ans.setAttribute('aria-expanded', 'true');
   focusSuggestion(-1);
 }
-function visitSite(site) {
+function setSceneHash(hash) {
+  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+}
+function clearSceneHash() {
+  if (sites.some(site => location.hash === '#' + site.id) || parseExhibit(location.hash)) setSceneHash('');
+}
+const gallery = createGallery(setSceneHash);
+function visitSite(site, exhibit, shot) {
   $('scenes').close();
   closeLayers();
   closeSearch();
   if (measuring) toggleMeasure(false);
   showPoint(null);
   earth.visit(site);
+  if (exhibit && site.id === park.id) gallery.show(exhibit, shot);
+  else setSceneHash('#' + site.id);
 }
 function navigate(place) {
   closeSearch();
@@ -113,7 +124,8 @@ function navigate(place) {
   hide('clear');
   ans.blur();
   const site = siteAt(place, 32);
-  if (site && !measuring) return visitSite(site);
+  if (site && !measuring) return visitSite(site, place.exhibit, place.shot);
+  clearSceneHash();
   if (!measuring) showPoint(place);
   else addMeasure(place);
   if (measuring && segment.length === 2) earth.fitSegment(...segment);
@@ -269,6 +281,9 @@ function drawLabels() {
   }
   const showView = active && !measuring && !selected && altitude < 240;
   hide('site-tools',!showView);
+  const inPark = showView && active.id === park.id;
+  hide('open-exhibits', !inPark);
+  hide('park-note', !inPark);
   if (!showView || !active.evidence) {
     if ($('evidence-toggle').getAttribute('aria-pressed')==='true') toggleEvidence(false);
   }
@@ -414,7 +429,7 @@ function resetView() {
   closeLayers();
   closeSearch();
   if (!measuring) showPoint(null);
-  if(sites.some(p=>location.hash==='#'+p.id))history.replaceState(null,'',location.pathname+location.search);
+  clearSceneHash();
   earth.home();
 }
 function toggleEvidence(enabled) {
@@ -423,14 +438,20 @@ function toggleEvidence(enabled) {
   earth.showEvidence(enabled);
 }
 function bindControls() {
+  $('open-exhibits').onclick = () => gallery.show();
   $('evidence-toggle').onclick = () => toggleEvidence($('evidence-toggle').getAttribute('aria-pressed')!=='true');
   $('open-scenes').onclick = () => {
     closeLayers();
     closeSearch();
     $('scenes').showModal();
   };
-  $('top-view').onclick = () => earth.setView('plan');
-  $('angle-view').onclick = () => earth.setView('slope');
+  function changeView(view) {
+    const site = earth.site();
+    if (site?.fitHeights && earth.sloped() !== (view === 'slope')) earth.visit(site, view, true);
+    else earth.setView(view);
+  }
+  $('top-view').onclick = () => changeView('plan');
+  $('angle-view').onclick = () => changeView('slope');
   $('site-fit').onclick = () => {
     const site = earth.site();
     if(site) earth.visit(site,earth.sloped()?'slope':'plan',true);
@@ -528,6 +549,7 @@ function bindControls() {
     if (
       $('help').open ||
       $('scenes').open ||
+      $('exhibits').open ||
       e.metaKey ||
       e.ctrlKey ||
       e.altKey ||
@@ -551,6 +573,9 @@ function bindControls() {
   });
 }
 function followSceneLink() {
+  const route = parseExhibit(location.hash);
+  if (route) return visitSite(park, route.exhibit, route.index);
+  $('exhibits').close();
   const site = sites.find(p => location.hash === '#'+p.id);
   if(site) visitSite(site);
 }

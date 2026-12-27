@@ -26,6 +26,8 @@ test('explorer only requests static previews and contains no model delivery path
     'index.html',
     'globe/engine.js',
     'globe/sites.js',
+    'globe/park.js',
+    'globe/gallery.js',
     'globe/surface.js',
     'globe/app.js',
     'globe/geo.js',
@@ -162,10 +164,10 @@ test('all relief and site tiles exist with their required dimensions',async()=>{
       }
     }
   }
-  for(const view of ['plan','slope'])for(const level of [0,1,2]){
+  for(const site of sites)for(const view of ['plan','slope'])for(const level of [0,1,2]){
     const n=level===2?4:1;
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-      const bytes=await asset('shibati/'+view+'-'+level+'-'+x+'-'+y+'.webp');
+      const bytes=await asset(site.id+'/'+view+'-'+level+'-'+x+'-'+y+'.webp');
       assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
       const width=bytes.readUIntLE(24,3)+1;
       assert.equal(width,[1024,2048,2064][level]);
@@ -176,8 +178,8 @@ test('all relief and site tiles exist with their required dimensions',async()=>{
 });
 
 test('evidence maps are co-registered with both views and contain no camera metadata', async () => {
-  for (const view of ['plan','slope']) {
-    const image = await readFile(new URL('../docs/previews/shibati/'+view+'-evidence.webp', import.meta.url));
+  for (const site of sites.filter(site => site.evidence)) for (const view of ['plan','slope']) {
+    const image = await readFile(new URL('../docs/previews/'+site.id+'/'+view+'-evidence.webp', import.meta.url));
     assert.equal(image.toString('ascii',8,16),'WEBPVP8X');
     assert.equal(image.readUIntLE(24,3)+1,2048);
     assert.equal(image.readUIntLE(27,3)+1,2048);
