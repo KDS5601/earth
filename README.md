@@ -11,6 +11,10 @@ Earth is in the planning stage. Both documents are currently available in Korean
 - [Review of related projects and a case study of the Supreme Court of Korea building](docs/유사-프로젝트-검토.md)
 - [Design proposal for a collaborative 3D map editor](docs/공동-편집기-설계.md)
 
+## Privacy and indoor spaces
+
+For apartment complexes, Earth will model building exteriors and shared spaces such as courtyards, lobbies, and corridors. **We will not reconstruct home interiors, including individual apartments.** Please leave out any views into a home, including reflections and glimpses through open doors or windows. We will check permission to display each shared space on the public map separately from permission to distribute its 3D model.
+
 ## License
 
 The project's original code and documentation are covered by a [custom license](LICENSE) based on the MIT terms with one additional use restriction. Its identifier is `LicenseRef-Earth-No-Claude-Training-1.0`.
