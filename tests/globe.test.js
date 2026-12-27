@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import lib from 'geographiclib-geodesic';
-import { Ellipsoid, Cartesian3, Cartographic, Transforms, Matrix4 } from 'cesium';
 import {
   WGS84,
   geodesicPath,
@@ -18,19 +17,31 @@ import { searchPlaces, places } from '../docs/globe/places.js';
 const G = lib.Geodesic.WGS84;
 const close = (x, y, tolerance = 1e-6) => assert.ok(Math.abs(x - y) < tolerance, x + ' != ' + y);
 
-test('Earth-fixed positions are in metres, with no global scale applied', () => {
-  const e = Ellipsoid.WGS84;
-  close(e.radii.x, 6378137);
-  close(e.radii.z, WGS84.a * (1 - 1 / WGS84.inverseFlattening));
-  close(Cartesian3.fromDegrees(0, 90, 0, e).z, 6356752.314245179);
-  close(Cartesian3.fromDegrees(0, 0, 0, e).x, WGS84.a);
-  const site = Cartesian3.fromDegrees(127.00524, 37.49227, 0, e);
-  const enu = Transforms.eastNorthUpToFixedFrame(site, e);
-  const point = Matrix4.multiplyByPoint(enu, new Cartesian3(3, 4, 0), new Cartesian3());
-  close(Cartesian3.distance(site, point), 5);
-  const high = Cartesian3.fromDegrees(127.00524, 37.49227, 940, e);
-  close(Cartographic.fromCartesian(high, e).height, 940);
-  close(Cartesian3.distance(site, high), 940);
+test('WGS84 axes use metre units', () => {
+  close(WGS84.a, 6378137);
+  close(WGS84.b, WGS84.a * (1 - 1 / WGS84.inverseFlattening));
+});
+test('explorer only requests static previews and contains no model delivery path', async () => {
+  const files = [
+    'index.html',
+    'globe/engine.js',
+    'globe/app.js',
+    'globe/geo.js',
+    'globe/places.js',
+    'globe/styles.css',
+  ];
+  for (const path of files) {
+    const content = await readFile(new URL('../docs/' + path, import.meta.url), 'utf8');
+    assert.doesNotMatch(
+      content,
+      /\.glb|model\/gltf|\.blend|\.bin\b|\.dods|download|다운로드|구역 추출|api\.github|earth-assets|openstreetmap|Cesium|marbleURL|nasa\.gov|\.obj\b/i,
+      path,
+    );
+  }
+  for (const name of ['world', 'korea', 'seoul-terrain', 'halla-terrain']) {
+    const img = await readFile(new URL('../docs/previews/' + name + '.jpg', import.meta.url));
+    assert.equal(img.readUInt16BE(0), 0xffd8);
+  }
 });
 test('geodesic is defined at the equator, meridian, poles and antimeridian', () => {
   const zero = { lat: 0, lon: 0 };

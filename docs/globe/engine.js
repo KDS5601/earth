@@ -1,330 +1,339 @@
-import { engines, marbleURL } from './config.js';
-import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js';
+import { WGS84, HOME, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js';
 
-const host = document.documentElement.dataset.host;
-async function loadScript(spec) {
-  const urls =
-    host === 'pages'
-      ? ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'].map(
-          (url) => url + spec.module + '@' + spec.version + '/' + spec.entry,
-        )
-      : ['./vendor/' + spec.file];
-  for (const url of urls) {
-    try {
-      const base = new URL('.', new URL(url, location.href)).href;
-      if (spec.module === 'cesium') window.CESIUM_BASE_URL = base;
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = url;
-        s.integrity = spec.integrity;
-        s.crossOrigin = 'anonymous';
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.append(s);
-      });
-      if (spec.module === 'cesium') {
-        const css = document.createElement('link');
-        css.rel = 'stylesheet';
-        css.href = base + 'Widgets/widgets.css';
-        document.head.prepend(css);
-      }
-      return;
-    } catch {
-      /* Try the other pinned source. */
-    }
-  }
-  throw Error('지구 지도 라이브러리를 불러오지 못했습니다. 네트워크를 확인해 주세요.');
+const rad = Math.PI / 180,
+  radius = WGS84.a,
+  k = (radius / WGS84.b) ** 2;
+const wrap = (x) => (((x % 360) + 540) % 360) - 180;
+export const lowLimit = 110000;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (lat, lon) => [
+  Math.cos(lat * rad) * Math.cos(lon * rad),
+  Math.sin(lat * rad),
+  -Math.cos(lat * rad) * Math.sin(lon * rad),
+];
+function position(p) {
+  const d = unit(p.lat, p.lon),
+    r = 1 / Math.sqrt(1 - (1 - 1 / k) * d[1] * d[1]);
+  return [d[0] * r, (d[1] * r) / k, d[2] * r];
 }
 
-export async function createGlobe(ui) {
-  const { notify, paint, onClick, onMove, onLayer } = ui;
-  await Promise.all(engines.map(loadScript));
-  const C = window.Cesium;
-  const ellipsoid = C.Ellipsoid.WGS84;
-  if (ellipsoid.maximumRadius !== WGS84.a || Math.abs(ellipsoid.minimumRadius - WGS84.b) > 0.00001)
-    throw Error('WGS84 타원체의 크기를 확인할 수 없습니다.');
-  if (!window.WebGL2RenderingContext)
-    throw Error(
-      '이 지도는 WebGL 2가 필요합니다. 하드웨어 가속이 켜진 Edge 또는 Chrome에서 열어 주세요.',
-    );
-  const widget = new C.CesiumWidget('map', {
-    baseLayer: false,
-    skyBox: false,
-    skyAtmosphere: false,
-    scene3DOnly: true,
-    ellipsoid,
-    terrainProvider: new C.EllipsoidTerrainProvider({ ellipsoid }),
-    creditContainer: 'cesium-credit',
-    creditViewport: document.body,
-    contextOptions: { webgl: { alpha: true, antialias: true } },
-    requestRenderMode: true,
-    maximumRenderTimeChange: Infinity,
-    showRenderLoopErrors: false,
-    msaaSamples: 2,
+// A single screen triangle reprojects the two pre-rendered previews. No original
+// vertices, elevation buffers, model definitions or export endpoints are used.
+const vs = `#version 300 es
+out vec2 st;
+void main(){
+ vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ st=2.0*v-1.0;
+ gl_Position=vec4(st,0.0,1.0);
+}`;
+const fs = `#version 300 es
+precision highp float;
+in vec2 st;
+uniform vec3 eye, normal, east, north;
+uniform vec2 span;
+uniform sampler2D planet, detail;
+uniform float rimStrength, gray;
+out vec4 color;
+const float PI=3.141592653589793;
+const vec3 K=vec3(1.0,1.006739497,1.0);
+void main(){
+  vec3 d=normal*-1.0+east*st.x*span.x+north*st.y*span.y;
+  float a=dot(d*K,d),b=dot(eye*K,d),c=dot(eye*K,eye)-1.;
+  float det=b*b-a*c;
+  if(det<0.)discard;
+  vec3 p=eye+d*((-b-sqrt(det))/a);
+  vec3 n=normalize(p*K);
+  vec2 coord=vec2(atan(-n.z,n.x),asin(clamp(n.y,-1.,1.)))*180./PI;
+  vec2 uv=vec2((coord.x+180.)/360.+0.5/2160.,((90.-coord.y)*6.+.5)/1081.);
+  // Ignore the 180-degree seam when estimating the filter footprint.
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  dx.x-=round(dx.x);
+  dy.x-=round(dy.x);
+  vec3 albedo=textureGrad(planet,uv,dx,dy).rgb;
+  vec2 fine=vec2((coord.x-123.)*.1,(41.-coord.y)*.1);
+  vec2 inset=min(fine,1.-fine);
+  vec3 regional=texture(detail,clamp(fine,vec2(0.),vec2(1.))).rgb;
+  albedo=mix(albedo,regional,smoothstep(0.,.025,min(inset.x,inset.y)));
+  vec3 view=normalize(-d);
+  float rim=pow(1.-clamp(dot(view,n),0.,1.),2.35);
+  float light=dot(n,normalize(normal*.64+north*.45-east*.48));
+  vec3 lit=albedo*(.52+.58*smoothstep(-.55,.86,light));
+  lit=mix(lit,vec3(.2,.59,.94),rim*.63);
+  vec3 rgb=mix(albedo,lit,rimStrength);
+  color=vec4(mix(rgb,vec3(dot(rgb,vec3(.26,.62,.12))),gray),1.);
+}`;
+
+async function previewRenderer(canvas) {
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    depth: false,
+    powerPreference: 'low-power',
   });
-  const { scene, camera, canvas, imageryLayers: layers } = widget;
-  const { toDegrees: deg, toRadians: rad } = C.Math;
-  const globe = scene.globe;
-  scene.backgroundColor = C.Color.TRANSPARENT;
-  globe.baseColor = C.Color.fromCssColorString('#0d3454');
-  globe.enableLighting = false;
-  globe.showGroundAtmosphere = false;
-  // Stylized limb scattering in eye space. Fade out before the street map takes over.
-  // This only affects the globe's color, never its geometry or coordinate picking.
-  globe.material = new C.Material({
-    fabric: {
-      type: 'EarthLimb',
-      uniforms: { strength: 1 },
-      source: `
-      czm_material czm_getMaterial(czm_materialInput surface) {
-        czm_material m = czm_getDefaultMaterial(surface);
-        vec3 n = normalize(-surface.positionToEyeEC - czm_view[3].xyz);
-        vec3 v = normalize(surface.positionToEyeEC);
-        float rim = pow(1.0 - clamp(dot(n,v),0.0,1.0),2.25);
-        float light = dot(n,normalize(vec3(-0.55,0.64,0.61)));
-        float dusk = 0.60 * (1.0 - smoothstep(-0.66,0.48,light));
-        float haze = (0.095 + 0.78 * rim) * (1.0 - 0.56*dusk);
-        vec3 air = mix(vec3(0.07,0.40,0.83),vec3(0.35,0.77,1.0),rim);
-        m.diffuse = mix(vec3(0.002,0.014,0.052),air,haze/(dusk+haze));
-        m.alpha = strength * min(0.92,dusk+haze);
-        return m;
-      }
-    `,
-    },
-  });
-  const aura = document.getElementById('aura');
-  function lighting() {
-    const distance = C.Cartesian3.magnitude(camera.positionWC);
-    const strength = street ? 0 : clamp((height() - 3200000) / 5500000, 0, 1);
-    globe.material.uniforms.strength = strength;
-    aura.hidden = strength === 0;
-    if (!strength) return;
-    const origin = C.SceneTransforms.worldToWindowCoordinates(scene, C.Cartesian3.ZERO);
-    if (!origin) return;
-    const radius =
-      (((canvas.clientHeight * 0.5) / Math.tan(camera.frustum.fovy * 0.5)) * WGS84.a) /
-      Math.sqrt(distance * distance - WGS84.a * WGS84.a);
-    aura.style.left = origin.x + 'px';
-    aura.style.top = origin.y + 'px';
-    aura.style.width = radius * 2.5 + 'px';
-    aura.style.opacity = strength;
+  if (!gl) throw Error('미리보기를 보려면 WebGL 2가 지원되는 브라우저가 필요합니다.');
+  const program = gl.createProgram();
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
   }
-  scene.fog.enabled = false;
-  const controller = scene.screenSpaceCameraController;
-  controller.minimumZoomDistance = MIN_HEIGHT;
-  controller.maximumZoomDistance = MAX_HEIGHT;
-  controller.maximumTiltAngle = rad(82);
-  controller.inertiaZoom = 0.62;
-  controller.inertiaSpin = 0.84;
-  globe.tileCacheSize = 180;
-  canvas.setAttribute('aria-label', '3D 지구본');
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const u = (name) => gl.getUniformLocation(program, name);
+  await Promise.all(
+    ['world', 'korea'].map(async (name, i) => {
+      const image = new Image();
+      image.src = new URL('../previews/' + name + '.jpg', import.meta.url).href;
+      await image.decode();
+      gl.activeTexture(gl.TEXTURE0 + i);
+      const target = gl.TEXTURE_2D;
+      gl.bindTexture(target, gl.createTexture());
+      gl.texImage2D(target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(target, gl.TEXTURE_WRAP_S, i ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(target);
+      gl.uniform1i(u(i ? 'detail' : 'planet'), i);
+    }),
+  );
+  return (eye, normal, east, north, sx, sy, rim, gray) => {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    for (const [key, value] of Object.entries({ eye, normal, east, north }))
+      gl.uniform3fv(u(key), value);
+    gl.uniform2f(u('span'), sx, sy);
+    gl.uniform1f(u('rimStrength'), rim);
+    gl.uniform1f(u('gray'), gray ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
+
+export async function createGlobe({ paint, onClick, onMove }) {
+  const geod = window.geodesic.Geodesic.WGS84;
+  const canvas = document.createElement('canvas');
+  document.getElementById('map').append(canvas);
   canvas.tabIndex = 0;
-  let layerMode = 'auto',
-    street = null,
-    photoSource = 'nasa',
-    failedUntil = 0;
-  window.addEventListener('online', () => {
-    failedUntil = 0;
+  canvas.setAttribute('aria-label', '지구 지형 미리보기');
+  const show = await previewRenderer(canvas);
+  const aura = document.getElementById('aura');
+  let lat = HOME.lat,
+    lon = HOME.lon,
+    h = 18000000,
+    flight = null,
+    raf = 0,
+    width = 1,
+    height = 1;
+  let east,
+    north,
+    eye,
+    normal,
+    focal,
+    fovy,
+    gray = false;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let autoFit = true;
+  function redraw() {
+    if (!raf) raf = requestAnimationFrame(render);
+  }
+  function render(time) {
+    raf = 0;
+    if (flight) {
+      const t = clamp((time - flight.start) / flight.duration, 0, 1),
+        s = t * t * (3 - 2 * t),
+        a = flight.from,
+        b = flight.to;
+      lat = a.lat + (b.lat - a.lat) * s;
+      lon = wrap(a.lon + wrap(b.lon - a.lon) * s);
+      h =
+        Math.exp(Math.log(a.h) * (1 - s) + Math.log(b.h) * s) + flight.lift * Math.sin(s * Math.PI);
+      if (t >= 1) {
+        flight = null;
+        h = b.h;
+      } else redraw();
+    }
+    normal = unit(lat, lon);
+    east = unit(0, lon + 90);
+    north = unit(lat + 90, lon);
+    eye = position({ lat, lon }).map((v, i) => v + (normal[i] * h) / radius);
+    const rim = clamp((h - 3100000) / 6100000, 0, 1);
+    aura.hidden = !rim;
+    if (rim) {
+      aura.style.left = '50%';
+      aura.style.top = '50%';
+      aura.style.width = (focal * radius * 2.5) / Math.sqrt(h * (2 * radius + h)) + 'px';
+      aura.style.opacity = rim;
+    }
+    show(eye, normal, east, north, width / (2 * focal), height / (2 * focal), rim, gray);
+    paint();
+  }
+  function fitHeight() {
+    return viewHeight(width, height, fovy);
+  }
+  function resize() {
+    width = canvas.parentElement.clientWidth || innerWidth;
+    height = canvas.parentElement.clientHeight || innerHeight;
+    fovy = 2 * Math.atan(Math.tan(24 * rad) * Math.max(1, height / width));
+    focal = (height * 0.5) / Math.tan(fovy / 2);
+    const dpi = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * dpi;
+    canvas.height = height * dpi;
+    if (autoFit) h = fitHeight();
     redraw();
-  });
-  window.addEventListener('offline', () => {
-    notify('오프라인에서는 지구 영상만 표시됩니다.');
-    redraw();
-  });
-  let autoStreet = false,
-    ready = false;
-  const redraw = () => scene.requestRender();
-  const height = () => camera.positionCartographic.height;
-  const position = (p) => C.Cartesian3.fromDegrees(p.lon, p.lat, 0, ellipsoid);
-  const scratch = new C.Cartesian3();
-  const normal = new C.Cartesian3();
-  const pixel = new C.Cartesian2();
-  // Screen pixels are CSS pixels. Check the ellipsoid tangent plane before projecting
-  // so annotations on the opposite hemisphere never show through the Earth.
+  }
   function project(p, margin = 0) {
-    const point = p.xyz || C.Cartesian3.fromDegrees(p.lon, p.lat, 0, ellipsoid, scratch);
-    ellipsoid.geodeticSurfaceNormal(point, normal);
-    const eye = camera.positionWC;
-    const depth = C.Cartesian3.dot(normal, eye) - C.Cartesian3.dot(normal, point);
-    if (depth <= margin * height()) return null;
-    const result = C.SceneTransforms.worldToWindowCoordinates(scene, point, pixel);
-    return result ? { x: result.x, y: result.y } : null;
+    if (!eye) return null;
+    const world = p.xyz || position(p),
+      delta = world.map((v, i) => v - eye[i]);
+    if (-dot(unit(p.lat, p.lon), delta) <= (h / radius) * margin) return null;
+    const z = -dot(delta, normal);
+    return {
+      x: width / 2 + (focal * dot(east, delta)) / z,
+      y: height / 2 - (focal * dot(north, delta)) / z,
+    };
   }
   function pick(x, y) {
-    pixel.x = x;
-    pixel.y = y;
-    const xyz = camera.pickEllipsoid(pixel, ellipsoid, scratch);
-    if (!xyz) return null;
-    const pos = ellipsoid.cartesianToCartographic(xyz);
-    return { lat: deg(pos.latitude), lon: deg(pos.longitude) };
-  }
-  function center() {
-    return pick(canvas.clientWidth / 2, canvas.clientHeight / 2);
-  }
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function flyTo(p, seconds = 1.35, heading = 0) {
-    const h = clamp(p.height, MIN_HEIGHT, MAX_HEIGHT);
-    camera.cancelFlight();
-    // Use a surface-based north/up frame, including for high orbital views.
-    const frame = C.Transforms.eastNorthUpToFixedFrame(position(p), ellipsoid);
-    const vector = (x, y, z) =>
-      C.Matrix4.multiplyByPointAsVector(frame, new C.Cartesian3(x, y, z), new C.Cartesian3());
-    camera.flyTo({
-      destination: C.Cartesian3.fromDegrees(p.lon, p.lat, h, ellipsoid),
-      orientation: {
-        direction: vector(0, 0, -1),
-        up: vector(Math.sin(heading), Math.cos(heading), 0),
-      },
-      duration: motion.matches ? 0 : seconds,
-      complete: redraw,
-    });
-    redraw();
-  }
-  function home(seconds = 1.35) {
-    widget.resize();
-    flyTo(
-      { ...HOME, height: viewHeight(canvas.clientWidth, canvas.clientHeight, camera.frustum.fovy) },
-      seconds,
+    if (!eye) return null;
+    const d = normal.map(
+      (v, i) =>
+        -v + (east[i] * (x - width * 0.5)) / focal + (north[i] * (height * 0.5 - y)) / focal,
     );
-  }
-  function zoom(factor, p = center()) {
-    const target = p || {
-      lon: deg(camera.positionCartographic.longitude),
-      lat: deg(camera.positionCartographic.latitude),
-    };
-    flyTo({ ...target, height: height() * factor }, 0.36, camera.heading);
-  }
-  function north() {
-    const p = center() || {
-      lon: deg(camera.positionCartographic.longitude),
-      lat: deg(camera.positionCartographic.latitude),
-    };
-    flyTo({ ...p, height: height() }, 0.62);
-  }
-  function fitSegment(a, b) {
-    flyTo(
-      routeView(geod, a, b, camera.frustum.fovy, canvas.clientWidth / canvas.clientHeight),
-      1.5,
-    );
-  }
-  function setLayer(mode) {
-    layerMode = mode;
-    failedUntil = 0;
-    updateLayer();
-    redraw();
-  }
-  function updateLayer() {
-    if (!ready) return;
-    if (height() < 3300000) autoStreet = true;
-    if (height() > 3850000) autoStreet = false;
-    const active = layerMode === 'street' || (layerMode === 'auto' && autoStreet);
-    const shouldLoad = active && navigator.onLine && Date.now() >= failedUntil;
-    if (shouldLoad && !street) {
-      // Only visible tiles are requested. The browser manages its normal HTTP cache.
-      const provider = new C.UrlTemplateImageryProvider({
-        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        maximumLevel: 19,
-        tilingScheme: new C.WebMercatorTilingScheme({ ellipsoid }),
-      });
-      let errors = 0;
-      provider.errorEvent.addEventListener((e) => {
-        e.retry = false;
-        if (++errors !== 3 || street?.imageryProvider !== provider) return;
-        failedUntil = Date.now() + 60000;
-        notify('일반 지도를 불러오지 못해 지구 영상을 표시합니다.');
-        updateLayer();
-        redraw();
-      });
-      street = layers.addImageryProvider(provider);
-      street.saturation = 0.82;
-      street.brightness = 0.96;
-      onLayer(true, photoSource);
-    } else if (!shouldLoad && street) {
-      layers.remove(street);
-      street = null;
-      onLayer(false, photoSource);
-    }
-  }
-  async function loadSurface() {
-    let provider;
-    try {
-      if (host === 'natural' || scene.maximumTextureSize < 5400) throw Error('Use tiled earth');
-      provider = await C.SingleTileImageryProvider.fromUrl(
-        host === 'local' ? './blue-marble.jpg' : marbleURL,
-        { ellipsoid },
-      );
-    } catch {
-      photoSource = 'natural';
-      provider = await C.TileMapServiceImageryProvider.fromUrl(
-        C.buildModuleUrl('Assets/Textures/NaturalEarthII'),
-        { ellipsoid },
-      );
-    }
-    const photo = layers.addImageryProvider(provider, 0);
-    photo.brightness = 1.1;
-    photo.contrast = 1.02;
-    photo.saturation = 1.05;
-    ready = true;
-    onLayer(false, photoSource);
-    updateLayer();
-    redraw();
-  }
-  const input = widget.screenSpaceEventHandler;
-  input.setInputAction(
-    ({ position: p }) => onClick(pick(p.x, p.y)),
-    C.ScreenSpaceEventType.LEFT_CLICK,
-  );
-  input.setInputAction(
-    ({ endPosition: p }) => onMove(pick(p.x, p.y)),
-    C.ScreenSpaceEventType.MOUSE_MOVE,
-  );
-  canvas.addEventListener('pointerleave', () => onMove(null));
-  camera.moveStart.addEventListener(() => onMove(null));
-  scene.preRender.addEventListener(() => {
-    updateLayer();
-    lighting();
-  });
-  scene.postRender.addEventListener(() => {
-    if (!ready) return;
-
-    paint();
-  });
-  scene.renderError.addEventListener((scene, error) => {
-    console.error(error);
-    ui.fail(Error('3D 지도를 그리는 중 문제가 발생했습니다. 브라우저를 새로 고침해 주세요.'));
-  });
-  const cameraBounds = () => {
-    const rect = camera.computeViewRectangle(ellipsoid);
-    if (!rect) return null;
+    const scaled = (a, b) => dot(a, b) + (k - 1) * a[1] * b[1];
+    const a = scaled(d, d),
+      b = scaled(d, eye),
+      det = b * b - a * (scaled(eye, eye) - 1);
+    if (det < 0) return null;
+    const p = eye.map((v, i) => v + (d[i] * (-b - Math.sqrt(det))) / a);
     return {
-      north: deg(rect.north),
-      south: deg(rect.south),
-      west: deg(rect.west),
-      east: deg(rect.west + rect.width),
+      lat: Math.atan2(p[1] * k, Math.hypot(p[0], p[2])) / rad,
+      lon: Math.atan2(-p[2], p[0]) / rad,
     };
+  }
+  function flyTo(p, seconds = 1.15) {
+    autoFit = false;
+    onMove(null);
+    const goal = { lat: p.lat, lon: wrap(p.lon), h: clamp(p.height, lowLimit, MAX_HEIGHT) };
+    const angle = Math.hypot(p.lat - lat, wrap(p.lon - lon) * Math.cos(lat * rad));
+    flight = {
+      from: { lat, lon, h },
+      to: goal,
+      start: performance.now(),
+      duration: Math.max(1, motion.matches ? 1 : seconds * 1000),
+      lift: Math.max(0, Math.min(13000000, angle * 135000) - Math.max(h, goal.h)),
+    };
+    redraw();
+  }
+  const pointers = new Map();
+  let down = null,
+    maybeClick = false,
+    pinch = 0;
+  const separation = () => {
+    const [a, b] = pointers.values();
+    return Math.hypot(a.x - b.x, a.y - b.y);
   };
-  const geod = window.geodesic.Geodesic.WGS84;
-  home(0);
-  await loadSurface();
-  return {
-    home,
-    zoom,
-    flyTo,
-    fitSegment,
-    north,
-    project,
-    position,
-    pick,
-    center,
-    setLayer,
-    redraw,
-    height,
-    cameraBounds,
-    heading: () => camera.heading,
-    geod,
-    resize: () => {
-      widget.resize();
+  const xy = (e) => ({ x: e.clientX, y: e.clientY });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    flight = null;
+    down = xy(e);
+    pointers.set(e.pointerId, down);
+    maybeClick = pointers.size === 1;
+    if (pointers.size === 2) pinch = separation();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = xy(e),
+      a = pointers.get(e.pointerId);
+    if (!a) {
+      onMove(pick(p.x, p.y));
+      return;
+    }
+    pointers.set(e.pointerId, p);
+    if (Math.hypot(p.x - down.x, p.y - down.y) > 4) maybeClick = false;
+    const speed = (2 * h * Math.tan(fovy / 2)) / height / WGS84.a / rad;
+    if (pointers.size === 1) {
+      lon = wrap(lon - ((p.x - a.x) * speed) / Math.max(0.12, Math.cos(lat * rad)));
+      lat = clamp(lat + (p.y - a.y) * speed, -90, 90);
+    } else if (pointers.size === 2) {
+      const next = separation();
+      if (pinch > 1 && next > 1) h = clamp((h * pinch) / next, lowLimit, MAX_HEIGHT);
+      pinch = next;
+    }
+    autoFit = false;
+    onMove(null);
+    redraw();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (maybeClick) onClick(pick(e.clientX, e.clientY));
+    maybeClick = false;
+  });
+  function cancel(e) {
+    pointers.delete(e.pointerId);
+    maybeClick = false;
+  }
+  canvas.addEventListener('pointercancel', cancel);
+  canvas.addEventListener('lostpointercapture', cancel);
+  canvas.addEventListener('pointerleave', () => onMove(null));
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      flight = null;
+      autoFit = false;
+      const before = pick(e.clientX, e.clientY);
+      const delta = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? height : 1);
+      const next = clamp(h * Math.exp(clamp(delta * 0.002, -0.6, 0.6)), lowLimit, MAX_HEIGHT);
+      if (before && next < h) {
+        const weight = 1 - next / h;
+        lat = clamp(lat + (before.lat - lat) * weight, -90, 90);
+        lon = wrap(lon + wrap(before.lon - lon) * weight);
+      }
+      h = next;
+      onMove(null);
       redraw();
+    },
+    { passive: false },
+  );
+  resize();
+  return {
+    geod,
+    position,
+    project,
+    pick,
+    flyTo,
+    redraw,
+    resize,
+    center: () => ({ lat, lon }),
+    height: () => h,
+    home: () => {
+      flyTo({ ...HOME, height: fitHeight() });
+      autoFit = true;
+    },
+    zoom: (factor) => flyTo({ lat, lon, height: h * factor }, 0.28),
+    fitSegment: (a, b) => flyTo(routeView(geod, a, b, fovy, width / height)),
+    setLayer: (mode) => {
+      gray = mode === 'gray';
+      redraw();
+    },
+    cameraBounds: () => {
+      const extent = Math.min(90, (2.5 * h) / WGS84.a / rad);
+      const span = Math.min(
+        180,
+        (extent * Math.max(1, width / height)) / Math.max(0.01, Math.cos(lat * rad)),
+      );
+      return {
+        west: lon - span,
+        east: lon + span,
+        north: Math.min(90, lat + extent),
+        south: Math.max(-90, lat - extent),
+      };
     },
   };
 }

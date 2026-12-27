@@ -1,4 +1,4 @@
-import { createGlobe } from './engine.js';
+import { createGlobe, lowLimit } from './engine.js';
 import {
   distanceLabel,
   measureLabel,
@@ -22,7 +22,6 @@ let w,
   earth,
   cursor,
   selected,
-  showStreet = false,
   measuring = false,
   segment = [],
   track = [],
@@ -41,7 +40,7 @@ function notify(message) {
 }
 function fail(error) {
   const p = document.createElement('p');
-  p.textContent = error.message || '지도를 불러올 수 없습니다.';
+  p.textContent = error.message || '지형 미리보기를 불러올 수 없습니다.';
   const retry = document.createElement('button');
   retry.textContent = '다시 시도';
   retry.onclick = () => location.reload();
@@ -107,14 +106,24 @@ function navigate(place) {
   if (!measuring) showPoint(place);
   else addMeasure(place);
   if (measuring && segment.length === 2) earth.fitSegment(...segment);
-  else earth.flyTo(place, 1.72);
+  else
+    earth.flyTo(
+      {
+        ...place,
+        height: Math.max(
+          place.lon > 123 && place.lon < 133 && place.lat > 31 && place.lat < 41 ? 310000 : 1400000,
+          place.height,
+        ),
+      },
+      1.2,
+    );
 }
 function showPoint(p) {
   selected = p;
   hide('location', !p);
   if (p) {
     $('location-name').textContent = p.kind === 'point' || !p.name ? '선택한 위치' : p.name;
-    $('location-coords').textContent = geoText(p);
+    $('location-coords').textContent = geoText(p, 5);
   }
   earth.redraw();
 }
@@ -168,18 +177,6 @@ function onMove(point) {
   cursor = point;
   if (earth) readout();
 }
-function onLayer(isStreet, photo) {
-  showStreet = isStreet;
-  document.body.classList.toggle('street', isStreet);
-  hide('osm-credit', !isStreet);
-  const credit = $('photo-credit');
-  if (photo === 'natural') {
-    credit.textContent = 'Natural Earth';
-    credit.href = 'https://www.naturalearthdata.com/';
-  }
-  credit.hidden = isStreet;
-}
-
 function surfaceCanvas(canvas, ratio) {
   canvas.width = Math.round(w * ratio);
   canvas.height = Math.round(h * ratio);
@@ -232,7 +229,7 @@ function makeLabels() {
   });
 }
 function drawLabels() {
-  const visible = $('show-labels').checked && !showStreet && earth.height() > 130000;
+  const visible = $('show-labels').checked && earth.height() > 130000;
   const occupied = [];
   if (selected) {
     const mark = earth.project(selected);
@@ -280,7 +277,7 @@ function drawGrid() {
       30,
     ].find((v) => v >= Math.max(north - south, east - west) / 21) || 30;
   ctx.lineWidth = 0.9;
-  ctx.strokeStyle = showStreet ? '#16467977' : '#e3fdff52';
+  ctx.strokeStyle = '#e3fdff52';
   const lat0 = Math.ceil(south / step) * step;
   const lon0 = Math.ceil(west / step) * step;
   const lngs = Array.from({ length: 129 }, (_, i) => west + ((east - west) * i) / 128);
@@ -360,9 +357,10 @@ function paint() {
   drawLabels();
   readout();
   scaleBar();
-  $('needle').style.transform = 'rotate(' + -earth.heading() + 'rad)';
+
+  document.body.classList.toggle('zoomed', earth.height() < 8500000);
   $('altitude').textContent = distanceLabel(earth.height());
-  $('zoom-in').disabled = earth.height() < 36;
+  $('zoom-in').disabled = earth.height() <= lowLimit;
   $('zoom-out').disabled = earth.height() > 79990000;
 }
 function resetView() {
@@ -372,7 +370,19 @@ function resetView() {
   earth.home();
 }
 function bindControls() {
-  $('north').onclick = () => earth.north();
+  $('open-scenes').onclick = () => {
+    closeLayers();
+    closeSearch();
+    $('scenes').showModal();
+  };
+  $('close-scenes').onclick = () => $('scenes').close();
+  for (const link of document.querySelectorAll('[data-place]')) {
+    link.onclick = () => {
+      $('scenes').close();
+      const p = places.find((v) => v.name === link.dataset.place);
+      if (p) navigate(p);
+    };
+  }
   $('home').onclick = resetView;
   $('zoom-in').onclick = () => earth.zoom(0.48);
   $('zoom-out').onclick = () => earth.zoom(2.05);
@@ -388,9 +398,8 @@ function bindControls() {
       (el.onchange = () => {
         earth.setLayer(el.value);
         $('layer-note').textContent = {
-          auto: '가까이 확대하면 일반 지도로 전환합니다.',
-          street: '도로와 지명은 온라인에서 불러옵니다.',
-          photo: '전 지구 영상입니다. 확대하면 흐려질 수 있습니다.',
+          terrain: '고도와 수심에 따른 지형의 색상입니다.',
+          gray: '고저 차이를 명암으로 살펴봅니다.',
         }[el.value];
       }),
   );
@@ -456,7 +465,15 @@ function bindControls() {
     if (!e.target.closest('#layers-toggle,#layers-panel')) closeLayers();
   });
   document.addEventListener('keydown', (e) => {
-    if ($('help').open || e.metaKey || e.ctrlKey || e.altKey || e.target === ans || e.isComposing)
+    if (
+      $('help').open ||
+      $('scenes').open ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.target === ans ||
+      e.isComposing
+    )
       return;
     const k = e.key.toLowerCase();
     if (k === 'escape') {
@@ -468,7 +485,6 @@ function bindControls() {
       e.preventDefault();
       ans.focus();
     } else if (k === 'h') resetView();
-    else if (k === 'n') earth.north();
     else if (k === 'm') toggleMeasure(!measuring);
     else if (k === '+' || k === '=') earth.zoom(0.48);
     else if (k === '-') earth.zoom(2.05);
@@ -477,7 +493,7 @@ function bindControls() {
 resize();
 window.addEventListener('resize', resize);
 try {
-  earth = await createGlobe({ notify, onClick, onMove, onLayer, paint, fail });
+  earth = await createGlobe({ notify, onClick, onMove, paint, fail });
   makeLabels();
   bindControls();
   earth.redraw();

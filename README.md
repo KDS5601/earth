@@ -2,21 +2,19 @@
 
 **English** · [한국어](README.ko.md)
 
-Earth is a project to build a shared 3D map of the world from photos and location data contributed by the community. The goal is to let creators select a single building or an entire neighborhood and export it for use in games, illustrations, videos, and maps.
+[**Explore Earth**](https://kds5601.github.io/earth/)
 
-[**Explore the 1:1 globe**](https://kds5601.github.io/earth/)
+Earth is a shared 3D modeling project. This repository hosts the preview-only site. Drag to rotate, zoom with the wheel, or search for a preset place or a latitude and longitude pair. Open the regional gallery to see pre-rendered views of Seoul and Hallasan. The distance tool measures a geodesic on WGS84.
 
-## First map
+## Model source and contributions
 
-The viewer uses a full-size WGS84 ellipsoid. One Earth-fixed coordinate unit is one metre. Surface distances follow the shortest geodesic on that ellipsoid. Mountains and seafloor relief are visible in the imagery only. Terrain elevation, 3D buildings and community editing are planned.
+The [Earth Assets repository](https://github.com/KDS5601/earth-assets) contains the C# generator, model recipes, numerical elevation inputs, and [OpenAPI contract](https://github.com/KDS5601/earth-assets/blob/main/openapi.json). A connected AI can read a recipe or propose a change through a pull request. Consumers build their own geometry and decide how to import or render it.
 
-- Drag to rotate and use the wheel or pinch to zoom. Press **H** for the whole Earth or **N** for north up.
-- Press **/** to search the built-in list of places or enter decimal latitude and longitude, e.g. `37.49227, 127.00524` for the Supreme Court of Korea. Click a point to copy its coordinates.
-- Press **M** and choose two points on the globe or in search. Press **Esc** to finish. The scale bar represents the center of the view.
+The explorer only requests pre-rendered imagery. Global relief and the Korean inset are baked from the same numerical inputs as the meshes. The two regional views are projected from generated GLB geometry before publication. No real-time map service, original 3D assets, or export controls are used on the site.
 
-### Run locally
+## Run locally
 
-Use Node.js 22.17+ and pnpm. No API key is required. Run these commands in the repository root.
+Use Node.js 22.17+ and pnpm. The default build only needs the checked-in previews.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -24,21 +22,14 @@ pnpm test
 pnpm start
 ```
 
-Open [the local map](http://127.0.0.1:5186/) in a WebGL 2 browser. `pnpm build` creates a standalone static site in `dist/`. After the first build, `node scripts/serve.mjs --no-build` serves the local files without downloading anything. The street layer requires a network connection.
+Open [the local explorer](http://127.0.0.1:5186/) in a WebGL 2 browser. GitHub Pages publishes `main /docs`. Run `pnpm build` for a local static copy in `dist/explore`. To refresh previews, build the models in a sibling `earth-assets` checkout, then run `pnpm previews`. Set `EARTH_ASSET_DIR` if the checkout is elsewhere. Review changes to the preview JPEGs before publication.
 
-### Map data and hosting
+Relief comes from [NOAA NCEI ETOPO 2022](https://doi.org/10.25921/fd45-gt74). The display is approximate. Geographic distances use [GeographicLib](https://geographiclib.sourceforge.io/html/js/). Place searches run on your device.
 
-- [CesiumJS](https://github.com/CesiumGS/cesium) draws the globe. [GeographicLib](https://geographiclib.sourceforge.io/html/js/) calculates distances.
-- Global image from [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) (August 2004, with topography and bathymetry). [Natural Earth](https://www.naturalearthdata.com/) supplies the fallback.
-- Street map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The browser requests tiles for the visible area. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and choose a suitable provider before scaling up. Place search runs locally.
-- GitHub Pages serves `main /docs` directly, loading pinned libraries from a CDN and imagery from NASA. No photos, location permissions or account are required.
+## Design notes
 
-## Project plans
-
-Both documents are currently available in Korean.
-
-- [Review of related projects and a case study of the Supreme Court of Korea building](docs/유사-프로젝트-검토.md)
-- [Design proposal for a collaborative 3D map editor](docs/공동-편집기-설계.md)
+- [Related projects and the Supreme Court of Korea case study](docs/유사-프로젝트-검토.md)
+- [Design and current architecture](docs/공동-편집기-설계.md)
 
 ## Privacy and indoor spaces
 
