@@ -1,5 +1,5 @@
-import { frameFor, siteAt, siteFocus, wrap } from './sites.js';
-import { tileShader, createPages } from './surface.js';
+import { frameFor, siteAt, siteFocus, wrap } from './sites.js?v=daylight1';
+import { tileShader, createPages } from './surface.js?v=daylight1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 
 const rad = Math.PI / 180,
@@ -146,6 +146,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     focal,
     fovy,
     gray = false,
+    evidence = false,
     activeSite = null,
     preferred = 'plan',
     angled = false,
@@ -199,7 +200,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
       aura.style.opacity = rim;
     }
     show(eye, normal, east, north, width / (2 * focal), vertical * height / (2 * focal), rim, gray,
-      {lat,lon,h,width:groundWidth,height:groundHeight*vertical,screenWidth:canvas.width,frame});
+      {lat,lon,h,width:groundWidth,height:groundHeight*vertical,screenWidth:canvas.width,frame,evidence});
     paint();
   }
   function fitHeight() {
@@ -349,6 +350,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     center: () => ({ lat, lon }),
     site: () => activeSite,
     sloped: () => angled,
+    showEvidence: (value) => { evidence = value; redraw(); },
     setView: (view) => { preferred = view; redraw(); },
     visit: (site, view = 'slope', fit = false) => {
       preferred = view;

@@ -119,7 +119,10 @@ test('Shibati search and local preview only use pre-rendered pixels', async () =
   assert.doesNotMatch(html, /<dialog id="shibati"/);
   assert.match(html, /id="top-view"/);
   assert.match(html, /id="angle-view"/);
-  assert.match(html, /src="\.\/previews\/shibati\.png" loading="lazy"/);
+  assert.match(html, /src="\.\/previews\/shibati\/card\.webp" loading="lazy"/);
+  const card = await readFile(new URL('../docs/previews/shibati/card.webp', import.meta.url));
+  assert.equal(card.toString('ascii',8,12),'WEBP');
+  assert.ok(card.length < 1024 * 1024);
 });
 
 
@@ -170,4 +173,18 @@ test('all relief and site tiles exist with their required dimensions',async()=>{
       assert.equal(bytes[20]&0x0c,0);
     }
   }
+});
+
+test('evidence maps are co-registered with both views and contain no camera metadata', async () => {
+  for (const view of ['plan','slope']) {
+    const image = await readFile(new URL('../docs/previews/shibati/'+view+'-evidence.webp', import.meta.url));
+    assert.equal(image.toString('ascii',8,16),'WEBPVP8X');
+    assert.equal(image.readUIntLE(24,3)+1,2048);
+    assert.equal(image.readUIntLE(27,3)+1,2048);
+    assert.equal(image[20]&0x0c,0);
+  }
+  const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
+  assert.match(html,/id="evidence-toggle"/);
+  assert.match(html,/id="evidence-key"/);
+  assert.doesNotMatch(html,/type="file"/i);
 });

@@ -4,7 +4,8 @@ import { terrainTiles } from './sites.js';
 // inside the globe material. The browser never requests editable scene files.
 export const tileShader = `
 uniform highp sampler2DArray pages;
-uniform sampler2D tableMap, siteBase;
+uniform sampler2D tableMap, siteBase, evidenceMap;
+uniform float evidenceMode;
 uniform vec2 siteOrigin, siteDx, siteDy;
 uniform float level1, level2, siteStrength, fineMix;
 vec3 relief(vec3 base,vec2 uv,float cols,int row0,float strength) {
@@ -41,18 +42,41 @@ vec3 localSurface(vec3 base,vec2 screen) {
                texture(pages,address+vec3(dx-dy,0.))+texture(pages,address-vec3(dx-dy,0.)))*.25;
     p=mix(p,fine,fineMix);
   }
+  // Authored coverage is categorical, independent of painted texture detail.
+  // Unverified features use a lower mip without changing the source mesh.
+  if(evidenceMode>=0. && p.a>.01){
+    // Labels use one categorical texel. Interpolating classes would invent
+    // single-photo or outline labels along edges of multi-photo parts.
+    ivec2 pixel=ivec2(uv*vec2(textureSize(evidenceMap,0)));
+    float support=evidenceMode>0. ? texelFetch(evidenceMap,pixel,0).r : texture(evidenceMap,uv).r;
+    float guess=1.-smoothstep(.10,.56,support);
+    float mip=log2(float(textureSize(siteBase,0).x)/490.);
+    vec4 soft=textureLod(siteBase,uv,max(0.,mip));
+    vec3 desaturated=mix(soft.rgb,vec3(dot(soft.rgb,vec3(.21,.72,.07))),.20);
+    // Keep silhouettes and high-contrast geometric edges legible even on
+    // inferred surfaces. The overlay never promotes them to photo evidence.
+    float luminanceBefore=dot(p.rgb,vec3(.21,.72,.07));
+    float edge=smoothstep(.055,.19,fwidth(luminanceBefore));
+    p.rgb=mix(p.rgb,desaturated,guess*.81*soft.a*(1.-.8*edge));
+    if(evidenceMode>0.){
+      float luminance=dot(p.rgb,vec3(.21,.72,.07));
+      vec3 key=support>.82?vec3(.14,.91,.73):support>.44?vec3(.47,.75,1.):
+              support>.13?vec3(1.,.73,.27):vec3(.51,.53,.59);
+      p.rgb=key*(.44+.82*luminance);
+    }
+  }
   return mix(base,p.rgb,p.a*siteStrength);
 }
 `;
 
-const URLFor = path=>new URL('../previews/'+path,import.meta.url).href;
+const URLFor = path=>new URL('../previews/'+path+(path.endsWith('.webp')?'?v=daylight1':''),import.meta.url).href;
 const count=16,edge=1032;
 const coords=(x,y)=>y*24+x;
 export function createPages(gl,u,redraw){
   const array=gl.TEXTURE_2D_ARRAY;
   const cells=new Uint8Array(24*24),slots=Array(count).fill(null);
   const requests=new Map(),failed=new Set(),cache=new Map();
-  let wanted=new Map(),focus='',baseLevel=-1,allocated=false,dirty=true;
+  let evidenceReady=false, wanted=new Map(),focus='',baseLevel=-1,allocated=false,dirty=true;
   function texture(unit,name,target=gl.TEXTURE_2D){
     gl.activeTexture(gl.TEXTURE0+unit);
     const tex=gl.createTexture();
@@ -69,6 +93,8 @@ export function createPages(gl,u,redraw){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,24,24,0,gl.RED,gl.UNSIGNED_BYTE,cells);
   texture(4,'siteBase');
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  texture(5,'evidenceMap');
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   function getImage(url) {
     if(cache.has(url)) return cache.get(url);
     const img=new Image();
@@ -82,6 +108,14 @@ export function createPages(gl,u,redraw){
     const {id,path,level,x,y}=page;
     const img=await getImage(path);
     if(!wanted.has(id)) return;
+    if(page.evidence){
+      gl.activeTexture(gl.TEXTURE5);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      evidenceReady=true;
+      return;
+    }
     if(level!=null){
       if(level<=baseLevel)return;
       gl.activeTexture(gl.TEXTURE4);
@@ -121,13 +155,13 @@ export function createPages(gl,u,redraw){
     }).finally(()=>{requests.delete(page.id);redraw()});
     requests.set(page.id,pending);
   }
-  return ({lat,lon,h,width,height,screenWidth,frame})=>{
+  return ({lat,lon,h,width,height,screenWidth,frame,evidence})=>{
     const mid=Math.min(1,Math.max(0,(7000000-h)/2800000));
     const hi=Math.min(1,Math.max(0,(2350000-h)/1150000));
     gl.uniform1f(u('level1'),mid);
     gl.uniform1f(u('level2'),hi);
     const next=frame?frame.site.id+'/'+frame.view:'';
-    if(next!==focus){focus=next;baseLevel=-1;dirty=true;}
+    if(next!==focus){focus=next;baseLevel=-1;evidenceReady=false;dirty=true;}
     const queue=[],base=[];
     if(frame){
       const {origin,dx,dy,site,extent}=frame;
@@ -140,6 +174,10 @@ export function createPages(gl,u,redraw){
         base.push({id:path,path,level});
       }
       if(baseLevel<0)addBase(0);
+      if(!evidenceReady && site.evidence && h<400){
+        const path=focus+'-evidence.webp';
+        base.push({id:path,path,evidence:true});
+      }
       if(pixels>480 && baseLevel<1)addBase(1);
       gl.uniform1f(u('fineMix'),Math.min(1,Math.max(0,(pixels-1520)/950)));
       if(pixels>1520) {
@@ -171,6 +209,7 @@ export function createPages(gl,u,redraw){
       gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,24,24,gl.RED,gl.UNSIGNED_BYTE,cells);
       dirty=false;
     }
+    gl.uniform1f(u('evidenceMode'),evidenceReady?(evidence?1:0):-1);
     gl.uniform1f(u('siteStrength'),frame&&baseLevel>=0?Math.min(1,Math.max(0,(6500-h)/3000)):0);
   };
 }

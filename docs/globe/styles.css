@@ -1160,3 +1160,37 @@ button.primary:hover {
   #site-tools strong{padding:0 6px;}
 }
 @media(max-width:354px){#site-tools strong {display:none;}}
+
+#evidence-key {
+  position:absolute;
+  left:50%;
+  bottom:calc(100% + 8px);
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:10px 14px;
+  background:#0a1526f5;
+  border:1px solid var(--stroke);
+  border-radius:14px;
+  font-size:12px;
+  font-weight:600;
+}
+#evidence-key span { display:inline-flex; align-items:center; gap:5px; }
+#evidence-key span::before {
+  content:'';
+  width:9px;
+  height:9px;
+  background:#27e4b6;
+  border-radius:50%;
+}
+#evidence-key span:nth-child(2)::before {background:#78bfff;}
+#evidence-key span:nth-child(3)::before {background:#ffba45;}
+#evidence-key span:nth-child(4)::before {background:#9295a4;}
+@media(max-width:465px){
+  #site-tools strong {display:none;}
+  #evidence-key {font-size:11px;gap:9px;left:0;transform:none;padding:9px;}
+}
+@media(max-width:340px){
+  #site-tools button {padding:0 5px;min-width:34px;}
+}

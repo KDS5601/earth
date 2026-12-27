@@ -10,14 +10,14 @@
     />
     <title>Earth · 지형 탐색</title>
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./globe/styles.css?v=surface1" />
+    <link rel="stylesheet" href="./globe/styles.css?v=daylight1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js?v=surface1"></script>
+    <script type="module" src="./globe/app.js?v=daylight1"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -261,6 +261,8 @@
       <p>
         장소 검색은 등록된 주요 장소와 위도, 경도 입력을 지원합니다. 검색어는 기기에서 처리합니다.
       </p>
+      <h3>사진 근거</h3>
+      <p>스바티에서 사진 근거를 누르면 부품마다 참조한 사진 수와 추정 범위가 보입니다. 직접 확인되지 않은 부위는 부드럽게 표시합니다. 사진 수만으로 실측 정확도를 판단할 수는 없습니다.</p>
       <h3>WGS84 · 1:1</h3>
       <p>적도 반지름 6,378,137 m · 극 반지름 6,356,752.31 m</p>
       <p>
@@ -281,7 +283,7 @@
       </div>
       <div class="scene-grid">
         <button data-place="충칭 스바티" class="scene-feature" type="button" aria-label="지구에서 충칭 스바티 등롱 광장 확대">
-          <img src="./previews/shibati.png" loading="lazy" width="1280" height="896" alt="" />
+          <img src="./previews/shibati/card.webp" loading="lazy" width="1440" height="1080" alt="" />
           <strong>충칭 스바티 · 등롱 광장<svg><use href="#arrow" /></svg></strong>
           <small>중국 충칭시 위중구 &nbsp;·&nbsp; 건물 외관 &nbsp;·&nbsp; 약 45 × 45 m</small>
         </button>
@@ -316,6 +318,10 @@
       <strong id="site-name"></strong>
       <button type="button" id="top-view" aria-pressed="true" title="북쪽이 위로 향합니다">수직</button>
       <button type="button" id="angle-view" aria-pressed="false" title="거리 방향으로 기울여 봅니다">사선</button>
+      <button type="button" id="evidence-toggle" aria-pressed="false" aria-controls="evidence-key" title="부품별 사진 근거 표시">사진 근거</button>
+      <div id="evidence-key" role="status" hidden>
+        <span>두 장 이상</span><span>한 장</span><span>윤곽</span><span>추정</span>
+      </div>
       <button type="button" id="site-fit" title="구역 전체 보기" aria-label="구역 전체 보기"><svg><use href="#zoom" /></svg></button>
     </section>
     <div id="notice" role="status" hidden></div>

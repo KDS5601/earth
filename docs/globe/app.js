@@ -1,5 +1,5 @@
-import { sites, siteAt } from './sites.js';
-import { createGlobe, lowLimit } from './engine.js?v=surface1';
+import { sites, siteAt } from './sites.js?v=daylight1';
+import { createGlobe, lowLimit } from './engine.js?v=daylight1';
 import {
   distanceLabel,
   measureLabel,
@@ -269,7 +269,11 @@ function drawLabels() {
   }
   const showView = active && !measuring && !selected && altitude < 240;
   hide('site-tools',!showView);
+  if (!showView || !active.evidence) {
+    if ($('evidence-toggle').getAttribute('aria-pressed')==='true') toggleEvidence(false);
+  }
   if(showView){
+    hide('evidence-toggle',!active.evidence);
     $('site-name').textContent=active.name;
     $('top-view').setAttribute('aria-pressed',String(!earth.sloped()));
     $('angle-view').setAttribute('aria-pressed',String(earth.sloped()));
@@ -413,7 +417,13 @@ function resetView() {
   if(sites.some(p=>location.hash==='#'+p.id))history.replaceState(null,'',location.pathname+location.search);
   earth.home();
 }
+function toggleEvidence(enabled) {
+  $('evidence-toggle').setAttribute('aria-pressed',String(enabled));
+  hide('evidence-key',!enabled);
+  earth.showEvidence(enabled);
+}
 function bindControls() {
+  $('evidence-toggle').onclick = () => toggleEvidence($('evidence-toggle').getAttribute('aria-pressed')!=='true');
   $('open-scenes').onclick = () => {
     closeLayers();
     closeSearch();
