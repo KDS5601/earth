@@ -10,7 +10,7 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="describedby" href="./llms.txt" type="text/plain" title="Earth · AI 안내" />
     <link rel="service-desc" href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json" type="application/json" title="Earth Assets · 공개 조회 API" />
-    <link rel="stylesheet" href="./guide.css?v=1" />
+    <link rel="stylesheet" href="./guide.css?v=2" />
     <script src="./guide.js?v=1" defer></script>
     <script type="application/ld+json">
       {
@@ -125,6 +125,10 @@
         <div class="request" id="request">
           <h3>AI에 보낼 요청</h3>
           <p>웹이나 GitHub를 읽을 수 있는 AI에 아래 요청을 복사해 보내세요. 사진 작업은 기기 안에서 파일을 읽을 수 있는 AI로 진행하세요.</p>
+          <aside id="photo-rights" aria-label="사진 사용 기준">
+            <strong>본인이 직접 촬영한 사진만 사용해 주세요.</strong>
+            <p>다른 사람이 찍은 사진은 인터넷에 공개돼 있어도 사용하지 말아 주세요. 직접 찍은 사진도 저작권 문제로 모델 제작이나 공개가 제한되거나 이용 권한이 불분명하면 제외해 주세요.</p>
+          </aside>
           <div id="choices" role="group" aria-label="요청 예시 선택" hidden>
             <button type="button" aria-pressed="true" aria-controls="lookup">모델 찾기</button>
             <button type="button" aria-pressed="false" aria-controls="photo">사진 분석</button>
@@ -132,7 +136,7 @@
           </div>
           <div id="prompt">
             <p id="lookup">Earth의 공개 모델 목록에서 한라산을 찾아 주세요. 모델 ID, 최신 등록 버전, 지형 범위와 출처를 알려 주세요. 목록에서 확인되지 않는 정보는 따로 표시해 주세요.</p>
-            <p id="photo" hidden>이 기기에서 사진 속 간판과 외관을 읽고 Earth의 공개 모델 목록과 대조해 주세요. 장소 후보와 근거, 확인할 수 없는 부분을 나눠 주세요. 사진 원본과 촬영 위치는 외부로 보내지 마세요.</p>
+            <p id="photo" hidden>제가 직접 촬영한 사진만 분석해 주세요. 저작권상 이용이 제한되거나 권한이 불분명한 사진은 제외해 주세요. 이 기기에서 사진 속 간판과 외관을 Earth의 공개 모델 목록과 대조하고, 장소 후보와 근거, 확인할 수 없는 부분을 구분해 주세요. 사진 원본과 촬영 위치는 외부로 보내지 마세요.</p>
             <p id="revise" hidden>Earth의 충칭 스바티 모델에서 사진으로 확인한 부분과 추정한 부분을 구분해 주세요. 정확도를 높이려면 어느 부분을 어떤 각도에서 더 찍거나 어떤 길이를 재면 좋을지 알려 주세요. 모델은 변경하지 마세요.</p>
             <a href="./llms.txt">https://kds5601.github.io/<wbr>earth/llms.txt</a>
           </div>
@@ -154,7 +158,7 @@
           <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json">공개 조회 API <code>openapi.json</code></a>
           <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/translate.openapi.json">로컬 변환 API <code>translate.openapi.json</code></a>
         </div>
-        <p class="note">공개 자료는 읽기 전용입니다. 검증과 변환은 로컬 환경에서 실행하며, 모델 변경은 별도의 검토를 거칩니다. 기여 자료에서 얼굴, 차량 번호판, 주거 내부와 촬영 위치를 제외해 주세요.</p>
+        <p class="note">공개 자료는 읽기 전용입니다. 검증과 변환은 로컬 환경에서 실행하며, 모델 변경은 별도의 검토를 거칩니다. 기여하기 전에 <a href="#photo-rights">사진 사용 기준</a>을 확인하고 얼굴, 차량 번호판, 주거 내부와 촬영 위치를 제외해 주세요.</p>
       </section>
     </main>
     <footer class="wrap">
