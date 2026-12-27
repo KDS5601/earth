@@ -42,17 +42,47 @@ test('guide controls reference local elements and portable Pages assets', async 
   assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon|\.glb\b|\.obj\b|https?:\/\//i);
 });
 
-test('photo instructions separate contributor policy from the local API request', () => {
+test('photo instructions separate contributor policy from the requested work', () => {
   const policy = guide.match(/<aside id="photo-rights"[^>]*>([\s\S]*?)<\/aside>/)[1];
   assert.match(policy, /직접 촬영한 사진/);
   assert.match(policy, /공용공간/);
   assert.match(policy, /사생활 공간은 구현하지 않습니다/);
+  assert.match(policy, /직접 가릴 필요는 없습니다/);
+  assert.doesNotMatch(policy, /가려 주세요|잘라 내/);
   assert.match(guide, /aria-pressed="true" aria-controls="photo"/);
   assert.match(guide, /id="prompt" lang="en"/);
   const photo = guide.match(/<div id="photo">([\s\S]*?)<\/div>/)[1];
   assert.doesNotMatch(photo, /[가-힣]|authorship|copyright/i);
-  assert.match(photo, /Never send images/);
-  for (const term of ['/v1/review', '/v1/validate', 'translate.openapi.json']) {
-    assert.ok(photo.includes(term) && instructions.includes(term), term);
+  assert.match(photo, /Omit private and hidden areas/);
+});
+
+test('contribution prompts target a fork and a PR, while lookup stays read-only', () => {
+  const submission = guide.match(/<div id="submission">([\s\S]*?)<\/div>/)[1];
+  const lookup = guide.match(/<div id="lookup" hidden>([\s\S]*?)<\/div>/)[1];
+  assert.match(lookup, /Read only/);
+  assert.doesNotMatch(lookup, /git push|pull request/i);
+  assert.match(submission, /git push.*my fork/i);
+  assert.match(submission, /pull request against KDS5601\/earth-assets:main/);
+  assert.match(submission, /PR URL/);
+  assert.match(submission, /Exclude raw media/);
+  assert.match(submission, /windows and mirror reflections/);
+  assert.match(submission, /Leave original files unchanged/);
+  assert.match(submission, /AGENTS\.md/);
+  assert.doesNotMatch(guide.match(/<div id="prompt"[^>]*>([\s\S]*?)<div class="copy-row">/)[1],
+    /\/v1\/|localhost|127\.0\.0\.1/);
+});
+
+test('the guide distinguishes local checks from attributed GitHub contributions', () => {
+  const section = guide.match(/<section id="contribute"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.match(section, /로그인 없이/);
+  assert.match(section, /본인 GitHub 계정/);
+  assert.match(section, /제출 계정과 변경 내역/);
+  assert.match(section, /관리자가 요청할 때만/);
+  assert.match(section, /자동 병합되지 않습니다/);
+  assert.match(guide, /일반 채팅만으로는 기여를 제출할 수 없습니다/);
+  for (const name of ['Codex', 'Claude Code', 'Antigravity', 'https://github.com/KDS5601/earth-assets/compare']) {
+    assert.ok(guide.includes(name) && instructions.includes(name), name);
   }
+  assert.match(instructions, /only when the maintainer requests it/);
+  assert.doesNotMatch(guide, /type="password"|<form\b/i);
 });

@@ -10,8 +10,8 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="describedby" href="./llms.txt" type="text/plain" title="Earth · AI 안내" />
     <link rel="service-desc" href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json" type="application/json" title="Earth Assets · 공개 조회 API" />
-    <link rel="stylesheet" href="./guide.css?v=3" />
-    <script src="./guide.js?v=2" defer></script>
+    <link rel="stylesheet" href="./guide.css?v=4" />
+    <script src="./guide.js?v=3" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -47,6 +47,7 @@
         <div class="sections">
           <a href="#explore">지도 사용법</a>
           <a href="#ai">AI 활용법</a>
+          <a href="#contribute">기여 방법</a>
           <a href="#resources">연결 자료</a>
         </div>
         <a class="return" href="./">지구 탐색 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -125,43 +126,66 @@
             <h3 id="rights-title">사진 기여와 사생활 보호</h3>
             <p><strong>본인이 직접 촬영한 사진을 사용해 주세요.</strong> 인터넷에 공개된 사진도 다른 사람이 찍었다면 사용하지 말아 주세요. 저작권 쟁점이 있는 경우에는 모델 변경 사항을 병합하기 전에 별도로 검토합니다.</p>
             <p>Earth는 건물 외관과 공개가 허용된 로비, 복도, 계단 등 공용공간을 구현합니다. <strong>집 안 등 사생활 공간은 구현하지 않습니다.</strong></p>
-            <p>직접 찍은 사진이라도 사생활 공간을 담은 사진은 사용하지 말아 주세요. 창문이나 거울에 집 안이 보이면 그 부분을 잘라 내거나 가려 주세요.</p>
+            <p>집 안을 주로 찍은 사진은 기여에 사용하지 말아 주세요. 외관 사진에 창문 너머나 거울에 비친 집 안이 보이더라도 직접 가릴 필요는 없습니다. 원본은 그대로 두고, AI가 분석할 때 해당 부분을 모델과 관측 기록에서 제외하도록 요청합니다.</p>
           </aside>
         </div>
         <div class="request" id="request">
           <h3>AI에 보낼 요청</h3>
-          <p><a href="#photo-rights">사진 사용 기준</a>을 확인한 뒤 기기에서 사진을 읽을 수 있는 AI에 아래 영문 요청을 보내세요. 사진 원본은 기기에 두고 분석 결과만 로컬 Earth Assets API로 보내도록 요청합니다.</p>
+          <p><strong>일반 채팅만으로는 기여를 제출할 수 없습니다.</strong> Codex, Claude Code, Antigravity 등에서 본인 GitHub 계정을 연결하고, 파일 편집과 Git 푸시, 풀 리퀘스트(PR) 생성이 가능한지 확인해 주세요.</p>
           <div id="choices" role="group" aria-label="요청 예시 선택" hidden>
-            <button type="button" aria-pressed="true" aria-controls="photo">사진 분석</button>
+            <button type="button" aria-pressed="true" aria-controls="photo">사진 기여</button>
             <button type="button" aria-pressed="false" aria-controls="lookup">모델 찾기</button>
             <button type="button" aria-pressed="false" aria-controls="revise">모델 보완</button>
           </div>
           <div id="prompt" lang="en">
             <div id="photo">
-              <p>Analyze the photo locally and submit JSON to the local Earth Assets API using the OpenAPI spec below.</p>
-              <p>Model only visible exteriors and permitted shared spaces. Omit private and hidden areas. Label estimates. Never send images, raw EXIF, camera locations or personal identifiers.</p>
-              <p>For an existing model, POST a Refinement with modelId and baseVersion to /v1/review. For a new model, POST a Model to /v1/validate. Report the response. If the API is unavailable, return the unsent JSON.</p>
-              <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/translate.openapi.json">https://raw.githubusercontent.com/KDS5601/earth-assets/main/translate.openapi.json</a>
+              <p>Analyze the photo on this device. Check the Earth Assets catalog for a match. Create or update a 3D model of visible exteriors and permitted shared spaces. Omit private and hidden areas. Label estimates.</p>
             </div>
             <div id="lookup" hidden>
-              <p>Find Hallasan in the Earth Assets catalog. Report its model ID, current version, terrain extent and source. Identify any missing information.</p>
+              <p>Find Hallasan in the Earth Assets catalog. Report its model ID, current version, terrain extent and source. Identify missing information. Read only.</p>
               <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json">https://raw.githubusercontent.com/KDS5601/earth-assets/main/catalog.json</a>
             </div>
             <div id="revise" hidden>
-              <p>Inspect the latest Chongqing Shibati model in Earth Assets. Separate observed features from estimates. Recommend specific camera angles and lengths to measure next. Leave the model unchanged.</p>
-              <a href="./llms.txt">https://kds5601.github.io/<wbr>earth/llms.txt</a>
+              <p>Update the matching Earth Assets model using the new observations or measurements. Preserve its ID, part keys and evidence history. Increment its version. If the target is ambiguous or evidence is insufficient, ask for the missing details before editing.</p>
+            </div>
+            <div id="submission">
+              <p>Leave original files unchanged. Exclude private areas, including views through windows and mirror reflections, from geometry, evidence and descriptions. Skip uncertain regions. Never infer interiors.</p>
+              <p>Follow AGENTS.md and model.schema.json in KDS5601/earth-assets. Validate the changes. Commit only the model JSON and catalog.json on a new branch. Exclude raw media, EXIF, camera locations, personal data and credentials.</p>
+              <p>Use git push to send the branch to my fork under my signed-in GitHub account. Open a pull request against KDS5601/earth-assets:main and return the PR URL. Never push directly to main or merge. If blocked, report what remains unsent.</p>
+              <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/AGENTS.md">https://raw.githubusercontent.com/KDS5601/earth-assets/main/AGENTS.md</a>
             </div>
           </div>
           <div class="copy-row">
             <button class="primary" type="button" id="copy-request" hidden><svg aria-hidden="true"><use href="#copy"/></svg>요청 복사</button>
             <span id="copy-status" role="status"></span>
           </div>
+          <p class="handoff">‘사진 기여’와 ‘모델 보완’은 공개 PR 생성을 요청합니다. ‘모델 찾기’는 조회만 합니다. <a href="#contribute">기여 절차 확인하기</a></p>
         </div>
+      </section>
+
+      <section id="contribute" aria-labelledby="contribute-title">
+        <h2 id="contribute-title">GitHub로 모델에 기여하기</h2>
+        <p>지도 탐색, 공개 모델 조회, 내 기기에서의 검증은 로그인 없이 가능합니다. <strong>모델 변경을 제안하려면 본인 GitHub 계정으로 로그인해 주세요.</strong> <a href="#photo-rights">사진 사용 기준</a>도 먼저 확인해 주세요.</p>
+        <ol class="steps">
+          <li>
+            <h3>내 계정으로 푸시하기</h3>
+            <p>GitHub에서 <a href="https://github.com/KDS5601/earth-assets">Earth Assets</a>의 Fork를 눌러 내 계정으로 복사합니다. 내 포크의 새 브랜치에 검증한 모델 JSON과 목록 변경만 푸시합니다. 원본 사진과 개인정보는 제외해 주세요.</p>
+          </li>
+          <li>
+            <h3>변경 제안 보내기</h3>
+            <p>원본 저장소의 <code>main</code>을 대상으로 <a href="https://github.com/KDS5601/earth-assets/compare">풀 리퀘스트(PR)</a>를 엽니다. 제출 계정과 변경 내역은 PR에 공개됩니다. AI가 돌려준 PR 링크에서 실제로 접수됐는지 확인해 주세요.</p>
+          </li>
+          <li>
+            <h3>검토와 병합</h3>
+            <p>GitHub가 각 PR을 자동 검사합니다. <strong>관리자가 요청할 때만</strong> Codex가 여러 PR의 근거와 충돌을 함께 검토합니다. 검사 통과만으로 자동 병합되지 않습니다.</p>
+          </li>
+        </ol>
+        <p class="note">AI에 맡길 때는 GitHub 쓰기 권한을 설정한 코딩 도구가 필요합니다. 일반 채팅이나 로컬 검증만으로는 관리자에게 전달되지 않습니다. 로그인은 GitHub에서 진행하고 비밀번호나 인증 토큰은 AI 요청문, 모델 JSON, PR에 넣지 마세요.</p>
       </section>
 
       <section id="resources" aria-labelledby="resources-title">
         <h2 id="resources-title">AI 연결 자료</h2>
-        <p>AI가 링크를 자동으로 읽지 못하면 <a href="./llms.txt">AI 안내 파일</a>의 내용을 직접 전달하세요. GitHub에 연결된 AI에는 <code>KDS5601/earth-assets</code> 저장소와 모델 이름을 알려 주세요.</p>
+        <p>AI가 링크를 읽지 못하면 <a href="./llms.txt">AI 안내 파일</a>의 내용을 직접 전달하세요. GitHub에 연결된 AI에는 <code>KDS5601/earth-assets</code> 저장소와 모델 이름을 알려 주세요.</p>
         <div class="links">
           <a href="./llms.txt">AI 안내 파일 <code>llms.txt</code></a>
           <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/AGENTS.md">기여 지침 <code>AGENTS.md</code></a>
@@ -170,7 +194,7 @@
           <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json">공개 조회 API <code>openapi.json</code></a>
           <a href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/translate.openapi.json">로컬 변환 API <code>translate.openapi.json</code></a>
         </div>
-        <p class="note">공개 자료는 읽기 전용입니다. 새 모델은 로컬 API에서 검증하고 기존 모델의 보완안은 검토를 요청합니다. API에 연결할 수 없으면 AI가 전송하지 않은 JSON을 돌려줍니다. 기여 자료에서 얼굴, 차량 번호판, 사생활 공간과 촬영 위치를 제외해 주세요.</p>
+        <p class="note">공개 API는 조회용이며 로컬 API는 검증과 변환에 사용합니다. 기여는 <a href="#contribute">GitHub PR</a>로 접수합니다. AI는 모델과 관측 기록을 만들 때 얼굴, 차량 번호판, 사생활 공간과 촬영 위치를 제외해야 합니다.</p>
       </section>
     </main>
     <footer class="wrap">

@@ -33,7 +33,7 @@ Relief comes from [NOAA NCEI ETOPO 2022](https://doi.org/10.25921/fd45-gt74). Th
 
 ## Privacy and indoor spaces
 
-For apartment complexes, Earth will model building exteriors and shared spaces such as courtyards, lobbies, and corridors. **We will not reconstruct home interiors, including individual apartments.** Please leave out any views into a home, including reflections and glimpses through open doors or windows. We will check permission to display each shared space on the public map separately from permission to distribute its 3D model.
+For apartment complexes, Earth will model building exteriors and shared spaces such as courtyards, lobbies, and corridors. **We will not reconstruct home interiors, including individual apartments.** Contributors do not need to edit exterior photos first. The analyzing AI must leave originals unchanged and exclude private views through doors, windows and reflections from the model and observation records. We will check permission to display each shared space on the public map separately from permission to distribute its 3D model.
 
 ## License
 

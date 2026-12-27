@@ -12,19 +12,20 @@ for (const button of choices.querySelectorAll('button')) {
       option.setAttribute('aria-pressed', String(option === button));
       byId(option.getAttribute('aria-controls')).hidden = option !== button;
     }
+    byId('submission').hidden = !byId('lookup').hidden;
     status.textContent = '';
   });
 }
 
 copy.addEventListener('click', async () => {
-  const selected = promptBox.querySelector('div:not([hidden])');
-  const request = Array.from(selected.querySelectorAll('p, a'), (part) => part.textContent.trim()).join('\n\n');
+  const visible = promptBox.querySelectorAll('div:not([hidden]) > :is(p, a)');
+  const request = Array.from(visible, (part) => part.textContent.trim()).join('\n\n');
   try {
     await navigator.clipboard.writeText(request);
     status.textContent = '영문 요청과 자료 주소를 복사했습니다.';
   } catch {
     const selection = window.getSelection();
-    selection.selectAllChildren(selected);
+    selection.selectAllChildren(promptBox);
     status.textContent = '선택된 요청과 주소를 직접 복사해 주세요.';
   }
 });

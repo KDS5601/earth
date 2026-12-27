@@ -200,8 +200,8 @@ li::before {
   font-size: 15px;
 }
 #photo-rights h3 { color: var(--mint); }
-#photo-rights strong { color: var(--text); font-weight: 600; }
-#photo-rights p + p, #prompt p + p { margin-top: 10px; }
+#photo-rights strong, .request strong { color: var(--text); font-weight: 600; }
+#photo-rights p + p, #prompt p + p, #submission { margin-top: 10px; }
 #choices {
   display: grid;
   grid-template-columns: repeat(3,1fr);
@@ -236,6 +236,13 @@ li::before {
 .copy-row { gap: 14px; }
 .copy-row button { font-size: 14px; padding: 10px 17px; flex-shrink: 0; }
 #copy-status { font-size: 13px; color: var(--mint); }
+.request .handoff { margin-top: 16px; font-size: 14px; }
+.handoff a { display: inline-block; }
+#contribute > p { margin-top: 16px; }
+#contribute strong { color: var(--text); }
+#contribute .steps { gap: 4%; }
+#contribute li { padding-left: 35px; margin: 0; }
+#contribute .note { margin-top: 30px; }
 #resources > p { margin-top: 16px; max-width: 48em; }
 .links { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6%; margin-block: 30px; }
 .links a {
@@ -265,6 +272,7 @@ footer { justify-content: space-between; padding: 26px 0 40px; }
   .sections { order: 3; width: 100%; justify-content: space-between; gap: 12px; }
   .sections a { padding: 9px 0 13px; }
   .intro, #ai, .steps, .links { grid-template-columns: 1fr; gap: 0; }
+  #contribute .steps { gap: 24px; }
   .intro, #ai { row-gap: 33px; }
   h1 { font-size: clamp(31px, 7.9vw, 44px); }
   .actions { margin-top: 22px; }
@@ -287,6 +295,7 @@ footer { justify-content: space-between; padding: 26px 0 40px; }
   footer { font-size: 13px; }
 }
 @media (max-width: 360px) {
+  .sections { font-size: 13px; gap: 6px; }
   h1 { font-size: 8.4vw; }
   .actions, .actions a { gap: 8px; }
   .links code { font-size: 11px; }
