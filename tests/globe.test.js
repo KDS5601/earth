@@ -96,3 +96,24 @@ test('all markup controls and SVG icons referenced by the app exist', async () =
     assert.ok(ids.includes(key), key);
   for (const [, key] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(key), key);
 });
+
+test('Shibati search and local preview only use pre-rendered pixels', async () => {
+  for (const q of ['스바티', '十八梯', 'Shibati', '등롱 광장'])
+    assert.equal(searchPlaces(q)[0].name, '충칭 스바티');
+  const png = await readFile(new URL('../docs/previews/shibati.png', import.meta.url));
+  assert.equal(png.readUInt32BE(0), 0x89504e47);
+  assert.equal(png.readUInt32BE(16), 1280);
+  assert.equal(png.readUInt32BE(20), 896);
+  assert.ok(png.length < 1024 * 1024);
+  const chunks = [];
+  let offset = 8;
+  while (offset < png.length) {
+    chunks.push(png.toString('ascii', offset + 4, offset + 8));
+    offset += png.readUInt32BE(offset) + 12;
+  }
+  assert.equal(offset, png.length);
+  assert.deepEqual(chunks, ['IHDR', 'IDAT', 'IEND']);
+  const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="shibati"/);
+  assert.match(html, /src="\.\/previews\/shibati\.png" loading="lazy"/);
+});

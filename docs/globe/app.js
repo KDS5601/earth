@@ -98,11 +98,19 @@ function listPlaces() {
   ans.setAttribute('aria-expanded', 'true');
   focusSuggestion(-1);
 }
-function navigate(place) {
+const shibati = places.find((place) => place.name === '충칭 스바티');
+function openShibati() {
+  $('scenes').close();
+  closeSearch();
+  closeLayers();
+  if (!$('shibati').open) $('shibati').showModal();
+}
+function navigate(place, locateOnly = false) {
   closeSearch();
   ans.value = '';
   hide('clear');
   ans.blur();
+  if (!measuring && !locateOnly && place === shibati) return openShibati();
   if (!measuring) showPoint(place);
   else addMeasure(place);
   if (measuring && segment.length === 2) earth.fitSegment(...segment);
@@ -375,6 +383,16 @@ function bindControls() {
     closeSearch();
     $('scenes').showModal();
   };
+  $('open-shibati').onclick = openShibati;
+  $('locate-shibati').disabled = false;
+  $('locate-shibati').onclick = () => {
+    $('shibati').close();
+    if (measuring) toggleMeasure(false);
+    navigate(shibati, true);
+  };
+  $('shibati').addEventListener('close', () => {
+    if (location.hash === '#shibati') history.replaceState(null, '', location.pathname + location.search);
+  });
   $('close-scenes').onclick = () => $('scenes').close();
   for (const link of document.querySelectorAll('[data-place]')) {
     link.onclick = () => {
@@ -468,6 +486,7 @@ function bindControls() {
     if (
       $('help').open ||
       $('scenes').open ||
+      $('shibati').open ||
       e.metaKey ||
       e.ctrlKey ||
       e.altKey ||
@@ -490,6 +509,14 @@ function bindControls() {
     else if (k === '-') earth.zoom(2.05);
   });
 }
+// A direct preview link also works while the globe loads or if WebGL is unavailable.
+$('close-shibati').onclick = () => $('shibati').close();
+$('locate-shibati').disabled = true;
+const followSceneLink = () => {
+  if (location.hash === '#shibati') openShibati();
+};
+window.addEventListener('hashchange', followSceneLink);
+followSceneLink();
 resize();
 window.addEventListener('resize', resize);
 try {

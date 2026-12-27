@@ -4,7 +4,7 @@
 
 [**Explore Earth**](https://kds5601.github.io/earth/)
 
-Earth is a shared 3D modeling project. This repository hosts the preview-only site. Drag to rotate, zoom with the wheel, or search for a preset place or a latitude and longitude pair. Open the regional gallery to see pre-rendered views of Seoul and Hallasan. The distance tool measures a geodesic on WGS84.
+Earth is a shared 3D modeling project. This repository hosts the preview-only site. Drag to rotate, zoom with the wheel, or search for a preset place or a latitude and longitude pair. Open the regional gallery to see pre-rendered views of Seoul, Hallasan and [Shibati in Chongqing](https://kds5601.github.io/earth/#shibati). The distance tool measures a geodesic on WGS84.
 
 ## Model source and contributions
 
@@ -44,3 +44,7 @@ The project's original code and documentation are covered by a [custom license](
 - Include the copyright notice and the full license in all copies or substantial portions of the work. Third-party map data, photos, and 3D models remain subject to their own terms.
 
 If you use a personal Claude account, we recommend turning off [model improvement](https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings) before sharing project material. Anthropic may handle [conversations submitted as feedback](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training) separately.
+
+## Building previews
+
+The explorer loads one lazy 1280 × 896 PNG for Shibati. With the compatible Earth Assets checkout and its .NET 11 build in `out`, use `pnpm previews --buildings` to regenerate the static images. Review the PNG before publishing. Keep the source model, photographs and high-resolution materials outside this site.

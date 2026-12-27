@@ -1,8 +1,9 @@
-// Offline preview pass. Only JPEGs are served by the explorer. No model is shipped to the browser.
+// Offline preview pass. Only baked images are shipped to the browser.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import jpeg from 'jpeg-js';
+import { execFileSync } from 'node:child_process';
 const root = resolve(import.meta.dirname, '..');
 const assets = resolve(process.env.EARTH_ASSET_DIR || resolve(root, '../earth-assets'));
 const dest = resolve(root, 'docs/previews');
@@ -171,3 +172,13 @@ async function region(id) {
 }
 await region('seoul-terrain');
 await region('halla-terrain');
+
+// Building previews are baked by the C# authoring tool. No model code enters docs.
+if (process.argv.includes('--buildings')) {
+  const next = execFileSync('dotnet', [
+    'out/Earth.dll', 'preview', 'models/cn-cq-shibati-lantern-court.json', '-',
+  ], { cwd: assets, maxBuffer: 4 * 1024 * 1024 });
+  if (next.readUInt32BE(0) !== 0x89504e47 || next.readUInt32BE(16) !== 1280 || next.readUInt32BE(20) !== 896)
+    throw Error('Unexpected scene preview format');
+  await writeFile(resolve(dest, 'shibati.png'), next);
+}

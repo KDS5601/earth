@@ -73,6 +73,7 @@ const data = [
     1450,
     'landmark',
   ],
+  ['충칭 스바티', 'Chongqing Shibati', '중국 · 위중구 · 十八梯 · 등롱 광장', 29.5552, 106.5698, 1800, 'landmark'],
   ['한라산', 'Hallasan', '대한민국 · 제주도', 33.3617, 126.5292, 18000, 'landmark'],
   ['에펠탑', 'Eiffel Tower', '프랑스 · 파리', 48.85837, 2.29448, 1500, 'landmark'],
   ['대한민국', 'South Korea', '한반도', 36.05, 127.85, 1050000, 'region'],
@@ -97,7 +98,7 @@ export function searchPlaces(term) {
   const loc = parseLatLon(term);
   if (loc) return [{ ...loc, name: plainCoords(loc), area: 'WGS84', height: 3400, kind: 'point' }];
   const rank = (p) => {
-    const names = [fold(p.name), fold(p.english)];
+    const names = [fold(p.name), fold(p.english), fold(p.area)];
     if (names.includes(keyword)) return 0;
     if (names.some((n) => n.startsWith(keyword))) return 1;
     if (names.some((n) => n.includes(keyword))) return 2;

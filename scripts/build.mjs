@@ -14,6 +14,7 @@ export async function build() {
     'globe/earth.svg',
     'previews/world.jpg',
     'previews/korea.jpg',
+    'previews/shibati.png',
     'previews/seoul-terrain.jpg',
     'previews/halla-terrain.jpg',
   ]) {

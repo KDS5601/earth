@@ -973,6 +973,7 @@ button.primary:hover {
   padding-bottom: 9px;
   background: none;
 }
+#shibati,
 #scenes {
   padding: 24px;
   width: min(740px, 94vw);
@@ -981,10 +982,12 @@ button.primary:hover {
   border-radius: 22px;
   --panel: #0a1320f7;
 }
+#shibati::backdrop,
 #scenes::backdrop {
   background: #02070db5;
   backdrop-filter: blur(5px);
 }
+#shibati h2,
 #scenes h2 {
   font-size: 18px;
 }
@@ -1088,6 +1091,7 @@ button.primary:hover {
     padding-inline: 10px;
     font-size: 12px;
   }
+  #shibati,
   #scenes {
     padding: 16px;
   }
@@ -1100,4 +1104,46 @@ button.primary:hover {
   button.primary.tool span {
     display: none;
   }
+}
+
+.scene-feature {
+  grid-column: 1 / -1;
+}
+.scene-feature img {
+  height: clamp(145px, 26vh, 244px);
+  object-fit: cover;
+  object-position: center 47%;
+}
+#shibati {
+  width: min(960px, 94vw);
+}
+#shibati > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 62dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f2f0ec;
+}
+.scene-caption {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.scene-caption strong {
+  font-size: 14px;
+}
+.scene-caption p {
+  margin: 5px 0 0;
+  color: #b4c4d6;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.scene-caption button {
+  min-height: 42px;
 }
