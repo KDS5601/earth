@@ -1,8 +1,8 @@
 {
-  "assetsRevision": "7e6c77b43735588483161c2a2233ee4c73784f63",
+  "assetsRevision": "4551afc5c6e3072690b66ad598d704685a78f027",
   "regions": {
     "sinchon": {
-      "revision": "7e6c77b43735588483161c2a2233ee4c73784f63",
+      "revision": "4551afc5c6e3072690b66ad598d704685a78f027",
       "models": {
         "kr-seoul-sinchon-uplex": 1,
         "kr-seoul-sinchon-myeongmul": 3,
@@ -11,7 +11,7 @@
         "kr-seoul-sinchon-myeongmul-1-gil-road": 1,
         "kr-seoul-sinchon-myeongmul-se-alley-road": 1
       },
-      "tree": "d27e43beed161a1d61b698a7b17f00827d090f1b",
+      "tree": "d50e87fbfac1675ee1ee1fb214a383f8461fffe6",
       "selection": "scripts/sinchon-fusion.json",
       "sections": "sinchon-sections.json",
       "inputSha256": "8204fa846ba6eab471d414c9d40ca890fdfc95409d011739282c594848881fcd",

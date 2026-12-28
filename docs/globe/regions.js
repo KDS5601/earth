@@ -4,7 +4,7 @@ import { sections } from './sections.js?v=cuts2';
 export const sinchon = {
   id: 'sinchon', name: '신촌 명물길', lat: 37.5575, lon: 126.93755,
   english: 'Sinchon Myeongmul-gil', area: '서울 서대문구 · 유플렉스와 명물길 일대',
-  aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: '7e6c77b43735588483161c2a2233ee4c73784f63',
+  aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: '4551afc5c6e3072690b66ad598d704685a78f027',
   evidence: true, osm: true, yaw: 25, side: 240, target: [-4, 3, 0], tilt: 58,
   approachHeight: 42, fitHeights: { plan: 300, slope: 300 },
   overview: { target: [-4, 22.8, 0], span: [256, 141] },
