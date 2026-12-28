@@ -93,15 +93,20 @@ test('photo instructions separate contributor policy from the requested work', (
   assert.match(photo, /Omit private and hidden areas/);
 });
 
-test('anonymous contribution instructions are write-only and separate from local rendering', () => {
+test('the AI can attach terrain and use a private receipt without reading submitted posts', () => {
   const submission = guide.match(/<div id="submission" hidden>([\s\S]*?)<\/div>/)[1];
   const contract = 'https://earth-contributions.vivaciousaccordion32.chatgpt.site';
   for (const text of [instructions, submission]) {
     assert.ok(text.includes(contract+'/openapi.json'));
     assert.ok(text.includes(contract+'/v1/submissions'));
+    assert.ok(text.includes(contract+'/v1/terrain'));
+    assert.ok(text.includes('/v1/contributions/stats'));
+    assert.ok(text.includes('contributionId'));
+    assert.match(text,/\bfeature\b.*\bterrain\b/i);
     assert.match(text, /202/);
   }
   assert.match(instructions,/validateOnly=true/);
+  assert.match(instructions,/pnpm contribute FEATURE\.json --terrain PATCH\.json --check/);
   assert.doesNotMatch(instructions,/submit-model\.mjs|git push|contributor signs in/i);
   assert.match(instructions,/only when the maintainer requests it/);
   assert.match(submission, /Leave original files unchanged/);

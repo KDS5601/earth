@@ -12,6 +12,7 @@
     "test": "node --test",
     "previews": "node scripts/previews.mjs",
     "preview:sync": "node scripts/preview-sync.mjs",
+    "contribute": "node scripts/submit-model.mjs",
     "relief": "node scripts/relief-tiles.mjs"
   },
   "dependencies": {

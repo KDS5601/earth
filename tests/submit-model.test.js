@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publish, register } from '../scripts/submit-model.mjs';
+import { publish, register } from '../scripts/maintainer-pr.mjs';
 
 const upstream = 'KDS5601/earth-assets';
 const user = { login: 'person', id: 42 };

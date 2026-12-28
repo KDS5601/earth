@@ -155,9 +155,9 @@
               <p>Update the matching Earth Assets model using the new observations or measurements. Preserve its ID, part keys and evidence history. Increment its version. If the target is ambiguous or evidence is insufficient, ask for the missing details before editing.</p>
             </div>
             <div id="submission" hidden>
-              <p>Check how the feature fits the shared WGS84 terrain. Report uncertainty in its position, orientation and elevation. Do not infer exact placement from a search marker.</p>
+              <p>Query the public feature location with POST https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/terrain. Include supported ground elevations, slopes, evidence and uncertainty with the feature as {feature, terrain}. Do not submit base grid samples as observations or infer placement from a marker. If only terrain is supported, submit a terrain record.</p>
               <p>Leave original files unchanged. Exclude private views through windows and mirror reflections from geometry, evidence and descriptions. Skip uncertain areas.</p>
-              <p>Check the intake contract. Exclude raw media, EXIF, camera locations, personal data and credentials. With permission to share the derived geometry, submit one Model or Refinement as JSON via POST to https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions. Do not include photos or account details. Report whether the API returned 202. This is a proposal for review only.</p>
+              <p>Check the intake contract. Exclude raw media, EXIF, camera locations, personal data and credentials. With permission to share derived geometry, validate the JSON with validateOnly=true and then POST it to https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/submissions. A 202 is a receipt for review. Keep contributionId private. You can use it with POST /v1/contributions/stats to distinguish submitted and applied work. Share relevant feedback at your discretion.</p>
               <a href="https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json">https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json</a>
               <a href="./llms.txt">https://kds5601.github.io/<wbr>earth/llms.txt</a>
             </div>
@@ -184,8 +184,8 @@
             <p>기존 지형과 건물을 확인하고 보이는 면과 실제로 잰 치수를 구분합니다. <a href="#photo-rights">사진 사용 기준</a>에 따라 가려진 부분은 비워 둡니다.</p>
           </li>
           <li>
-            <h3>접수 여부만 알려 드립니다</h3>
-            <p>AI가 접수 API로 제안을 보냅니다. 제출한 글은 다시 조회할 수 없으니 작업 파일은 기기에 보관해 주세요.</p>
+            <h3>AI가 지형과 함께 제출합니다</h3>
+            <p>AI가 근거가 있는 지형 정보와 건물·도로 자료를 함께 제출합니다. 기여 ID로 접수량과 반영량을 확인할 수 있습니다. 제출 원문은 다시 조회할 수 없으니 작업 파일은 기기에 보관해 주세요.</p>
           </li>
           <li>
             <h3>기존 지구와 합쳐 검증합니다</h3>
