@@ -1,5 +1,6 @@
 import { parseLatLon, plainCoords } from './geo.js?v=surface1';
 import { park, exhibits } from './park.js?v=ship2';
+import { sites, siteFocus } from './sites.js?v=regions1';
 
 // Curated camera targets, not surveyed boundaries. Order sets collision priority on the globe.
 const data = [
@@ -104,7 +105,18 @@ for (const exhibit of exhibits) {
     exhibit,
   });
 }
-const popular = [park.name, '충칭 스바티', '대법원', '서울', '경복궁', '제주도', '도쿄', '뉴욕'];
+for (const site of sites.filter(s => s.stops)) {
+  for (const target of [site, ...site.stops]) {
+    const position = target.lat == null ? siteFocus(site, null, target, 'plan') : target;
+    places.push({
+      name: target.name, english: target.english, aliases: target.aliases, kind: 'landmark',
+      lat: position.lat, lon: position.lon, height: target.height ?? site.approachHeight,
+      area: target === site ? site.area : site.name + ' · 배치 추정',
+      site, stop: target === site ? site.stops[0] : target,
+    });
+  }
+}
+const popular = [park.name, '신촌 명물길', '충칭 스바티', '대법원', '서울', '제주도', '도쿄', '뉴욕'];
 const fold = (v) => v.toLowerCase().replaceAll(/\s/g, '');
 export function searchPlaces(term) {
   const keyword = fold(term);

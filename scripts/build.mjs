@@ -1,10 +1,12 @@
 import { cp, mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { exhibits, park, parkRoot, thumbnail, still } from '../docs/globe/park.js';
+import { exhibits, thumbnail, still } from '../docs/globe/park.js';
+import { sites } from '../docs/globe/sites.js';
 const root = resolve(import.meta.dirname, '..');
 export const out = resolve(root, 'dist', 'explore');
 export async function build() {
+  if (sites.some(({id}) => !/^[a-z0-9][a-z0-9-]*$/.test(id))) throw Error('Invalid preview folder');
   await mkdir(out, { recursive: true });
   for (const path of [
     'guide.html',
@@ -23,12 +25,11 @@ export async function build() {
     'globe/earth.svg',
     'previews/world.jpg',
     'previews/korea.jpg',
-    'previews/shibati/card.webp',
-    'previews/shibati/plan-evidence.webp',
-    'previews/shibati/slope-evidence.webp',
-    parkRoot + '/card.webp',
-    parkRoot + '/plan-evidence.webp',
-    parkRoot + '/slope-evidence.webp',
+    'globe/regions.js',
+    ...sites.flatMap(({id,evidence})=>[
+      'previews/'+id+'/card.webp',
+      ...(evidence ? ['plan','slope'].map(view=>'previews/'+id+'/'+view+'-evidence.webp') : []),
+    ]),
     ...exhibits.flatMap(exhibit => [
       thumbnail(exhibit), ...exhibit.views.map((_, i) => still(exhibit, i)),
     ]),
@@ -40,7 +41,7 @@ export async function build() {
   // Include only the named image levels. Source files never enter this build.
   for (const [folder, level, columns] of [
     ['relief',1,8],['relief',2,24],
-    ...['shibati',park.id].flatMap(id=>[[id,0,1],[id,1,1],[id,2,4]]),
+    ...sites.flatMap(({id})=>[[id,0,1],[id,1,1],[id,2,4]]),
   ]) {
     const relief = folder === 'relief';
     for (let x=0;x<columns;x++) for(let y=0;y<(relief?columns/2:columns);y++)

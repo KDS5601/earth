@@ -35,7 +35,11 @@ test('explorer only requests static previews and contains no model delivery path
     'globe/styles.css',
   ];
   for (const path of files) {
-    const content = await readFile(new URL('../docs/' + path, import.meta.url), 'utf8');
+    const source = await readFile(new URL('../docs/' + path, import.meta.url), 'utf8');
+    // The only OSM links are static credits. No OSM tile or API calls.
+    const content = path === 'index.html' ? source.replace(
+      /<a id="(?:site|scene)-credit" href="https:\/\/www\.openstreetmap\.org\/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors<\/a>/g, ''
+    ) : source;
     assert.doesNotMatch(
       content,
       /\.glb|model\/gltf|\.blend|\.bin\b|\.dods|download|다운로드|구역 추출|api\.github|earth-assets|openstreetmap|Cesium|marbleURL|nasa\.gov|\.obj\b/i,
@@ -121,7 +125,8 @@ test('Shibati search and local preview only use pre-rendered pixels', async () =
   assert.doesNotMatch(html, /<dialog id="shibati"/);
   assert.match(html, /id="top-view"/);
   assert.match(html, /id="angle-view"/);
-  assert.match(html, /src="\.\/previews\/shibati\/card\.webp" loading="lazy"/);
+  assert.match(html, /id="scene-grid"/);
+  assert.equal(regionCards(sites).find(card => card.place === '충칭 스바티').image, 'shibati/card.webp');
   const card = await readFile(new URL('../docs/previews/shibati/card.webp', import.meta.url));
   assert.equal(card.toString('ascii',8,12),'WEBP');
   assert.ok(card.length < 1024 * 1024);
@@ -129,6 +134,7 @@ test('Shibati search and local preview only use pre-rendered pixels', async () =
 
 
 import { sites, siteFocus, siteAt, frameFor, terrainTiles } from '../docs/globe/sites.js';
+import { regionCards } from '../docs/globe/regions.js';
 test('model pixels follow the WGS84 site on the same globe', () => {
   const site=sites[0];
   assert.equal(siteAt(site,1).id,'shibati');

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { searchPlaces } from '../docs/globe/places.js';
 import { sites, siteAt, siteFocus, frameFor } from '../docs/globe/sites.js';
+import { regionCards } from '../docs/globe/regions.js';
 import { park, exhibits, thumbnail, still, parkRoot, exhibitHash, parseExhibit } from '../docs/globe/park.js';
 
 test('one park search reference, seven distinct exhibit selections', () => {
@@ -82,6 +83,6 @@ test('the preview directory contains only reviewed map layers, thumbnails and fu
   assert.equal(names.size,67);
   assert.deepEqual(new Set(await readdir(new URL(parkRoot+'/',root))),names);
   const html=await readFile(new URL('index.html',root),'utf8');
-  assert.match(html,/data-place="서울함공원"/);
+  assert.equal(regionCards(sites).find(card => card.place === park.name).image, 'seoul-ship/card.webp');
   assert.match(html,/id="open-exhibits"/);
 });

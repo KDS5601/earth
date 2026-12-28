@@ -876,6 +876,10 @@ footer {
     font-size: 11px;
   }
 }
+@media (min-width: 591px) {
+  .scene-grid img { max-height: max(110px, calc(46dvh - 156px)); }
+  #scenes { scrollbar-width: thin; }
+}
 @media (max-width: 590px) {
   #finder {
     position: absolute;
@@ -998,12 +1002,24 @@ button.primary:hover {
 #scenes h2 {
   font-size: 18px;
 }
+#shuffle-scenes {
+  margin-left: auto;
+  margin-right: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mint);
+  padding: 7px 11px;
+  border-radius: 10px;
+}
+#shuffle-scenes:hover { background: #73eddb14; }
+#shuffle-scenes svg { width: 17px; height: 17px; }
 .scene-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
 .scene-grid button {
+  min-width: 0;
   display: block;
   text-align: left;
   width: 100%;
@@ -1022,6 +1038,8 @@ button.primary:hover {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
   background: #101e2b;
 }
 .scene-grid strong {
@@ -1112,18 +1130,13 @@ button.primary:hover {
   }
 }
 
-.scene-feature {
-  min-width: 0;
-}
-.scene-feature img {
-  height: auto;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  object-position: center 47%;
-}
-.scene-park img {
+.scene-grid [data-place="서울함공원"] img {
   object-fit: contain;
   background: radial-gradient(ellipse at 50% 28%,#456078,#192f42);
+}
+.scene-grid [data-place="신촌 명물길"] img {
+  object-fit: contain;
+  background: linear-gradient(#29495f,#0c1e2e);
 }
 .site-pin {
   position:absolute;
@@ -1166,6 +1179,17 @@ button.primary:hover {
   white-space:nowrap;
 }
 #site-tools strong {padding:0 11px;font-size:13px;}
+#site-stop {
+  color: var(--mint);
+  font: inherit;
+  font-weight: 600;
+  background: #193b42;
+  border: 1px solid #477279;
+  border-radius: 10px;
+  height: 36px;
+  padding: 0 6px;
+  cursor: pointer;
+}
 #site-tools button {min-width:42px;height:38px;border-radius:11px;padding:0 11px;}
 #site-tools button:hover {background:#ffffff1a}
 #site-tools button[aria-pressed=true] {background:var(--mint);color:#072e28;font-weight:700;}
@@ -1220,6 +1244,11 @@ button.primary:hover {
   color:#d2e2eb;
   pointer-events:none;
   text-shadow:0 1px 4px #031022;
+}
+.park-note a { pointer-events: auto; color: inherit; margin-left: 6px; }
+@media (max-width: 440px) {
+  .park-note:has(a:not([hidden])) { text-align: center; font-size: 10px; bottom: calc(var(--bottom) + 58px); }
+  .park-note a { display: block; margin-left: 0; }
 }
 #site-tools #open-exhibits {
   background:#214841;
@@ -1344,12 +1373,15 @@ button.primary:hover {
   #exhibits h2 {font-size:18px}
 }
 @media(max-width:600px) {
-  #site-tools:has(#open-exhibits:not([hidden])) {
+  #site-tools:has(#open-exhibits:not([hidden]), #site-stop:not([hidden])) {
     left:50%;
     transform:translateX(-50%);
     bottom:calc(var(--bottom) + 95px);
   }
-  #site-tools:has(#open-exhibits:not([hidden])) strong {display:none}
+  #site-tools:has(#open-exhibits:not([hidden]), #site-stop:not([hidden])) strong {display:none}
+  #site-tools:has(#site-stop:not([hidden])) { font-size: 12px; gap: 2px; }
+  #site-tools:has(#site-stop:not([hidden])) button { min-width: 32px; padding: 0 6px; }
+  #site-stop { max-width: 104px; }
   .park-note {bottom:calc(var(--bottom) + 75px)}
 }
 @media(max-width:390px) {

@@ -1,5 +1,6 @@
-import { sites, siteAt } from './sites.js?v=ship2';
-import { createGlobe, lowLimit } from './engine.js?v=ship2';
+import { sites, siteAt } from './sites.js?v=regions1';
+import { regionCards, regionRoute, sampleRegions } from './regions.js?v=regions1';
+import { createGlobe, lowLimit } from './engine.js?v=regions1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -11,7 +12,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=ship2';
+import { places, searchPlaces } from './places.js?v=regions1';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -105,26 +106,28 @@ function setSceneHash(hash) {
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
 }
 function clearSceneHash() {
-  if (sites.some(site => location.hash === '#' + site.id) || parseExhibit(location.hash)) setSceneHash('');
+  if (regionRoute(location.hash, sites) || parseExhibit(location.hash)) setSceneHash('');
 }
 const gallery = createGallery(setSceneHash);
-function visitSite(site, exhibit, shot) {
+let selectedStop;
+function visitSite(site, exhibit, shot, stop = site.stops?.[0]) {
   $('scenes').close();
   closeLayers();
   closeSearch();
   if (measuring) toggleMeasure(false);
   showPoint(null);
-  earth.visit(site);
+  selectedStop = stop;
+  earth.visit(site, 'slope', false, stop);
   if (exhibit && site.id === park.id) gallery.show(exhibit, shot);
-  else setSceneHash('#' + site.id);
+  else setSceneHash('#' + site.id + (stop && stop !== site.stops[0] ? '/' + stop.id : ''));
 }
 function navigate(place) {
   closeSearch();
   ans.value = '';
   hide('clear');
   ans.blur();
-  const site = siteAt(place, 32);
-  if (site && !measuring) return visitSite(site, place.exhibit, place.shot);
+  const site = place.site ?? siteAt(place, 32);
+  if (site && !measuring) return visitSite(site, place.exhibit, place.shot, place.stop);
   clearSceneHash();
   if (!measuring) showPoint(place);
   else addMeasure(place);
@@ -270,8 +273,9 @@ function drawLabels() {
   const active = earth.site();
   for (const {site, button} of pins) {
     const c = earth.project(site, .15);
-    const show = c && !measuring && altitude > 240 && altitude < 30000000 &&
-      c.x > 48 && c.x < w-48 && c.y > 56 && c.y < h-38;
+    const show = c && !measuring && altitude > 400 && altitude < 500000 &&
+      c.x > 56 && c.x < w-56 && c.y > 105 && c.y < h-38 &&
+      !occupied.some(p=>Math.abs(p.x-c.x)<126 && Math.abs(p.y-c.y)<52);
     button.hidden = !show;
     if (show) {
       button.style.left=c.x+'px';
@@ -279,11 +283,27 @@ function drawLabels() {
       occupied.push(c);
     }
   }
-  const showView = active && !measuring && !selected && altitude < 240;
+  const showView = active && !measuring && !selected && altitude < (active.stops ? 400 : 240);
   hide('site-tools',!showView);
   const inPark = showView && active.id === park.id;
   hide('open-exhibits', !inPark);
-  hide('park-note', !inPark);
+  const stops = showView && active.stops;
+  hide('site-stop', !stops);
+  hide('park-note', !inPark && !stops);
+  hide('site-credit', !active?.osm);
+  if (inPark || stops) {
+    const note = inPark ? '서울함 앞갑판 · 공원 대표 위치 · 배치 추정' :
+      earth.sloped() ? '사진에서 확인된 면 · 위치와 치수 추정' : '외벽은 사선 보기에서 잘 보입니다';
+    if ($('site-note').textContent !== note) $('site-note').textContent = note;
+  }
+  if (stops) {
+    const control = $('site-stop');
+    if (control.dataset.region !== active.id) {
+      control.dataset.region = active.id;
+      control.replaceChildren(new Option('구역 전체', ''), ...stops.map(stop => new Option(stop.name, stop.id)));
+    }
+    control.value = stops.includes(selectedStop) ? selectedStop.id : '';
+  }
   if (!showView || !active.evidence) {
     if ($('evidence-toggle').getAttribute('aria-pressed')==='true') toggleEvidence(false);
   }
@@ -430,6 +450,7 @@ function resetView() {
   closeSearch();
   if (!measuring) showPoint(null);
   clearSceneHash();
+  selectedStop = null;
   earth.home();
 }
 function toggleEvidence(enabled) {
@@ -437,33 +458,69 @@ function toggleEvidence(enabled) {
   hide('evidence-key',!enabled);
   earth.showEvidence(enabled);
 }
+const cards = regionCards(sites);
+let previousCards = [];
+function shuffleScenes() {
+  const chosen = sampleRegions(cards, previousCards);
+  previousCards = chosen;
+  hide('scene-credit', !chosen.some(card => card.osm));
+  $('scene-grid').replaceChildren(...chosen.map(card => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.place = card.place;
+    button.setAttribute('aria-label', card.title + ' 보기');
+    const image = document.createElement('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.src = './previews/' + card.image + (card.revision ? '?v=' + card.revision : '');
+    const title = document.createElement('strong');
+    title.innerHTML = icon('arrow');
+    title.prepend(card.title);
+    const subtitle = document.createElement('small');
+    subtitle.textContent = card.area;
+    button.append(image, title, subtitle);
+    button.onclick = () => {
+      $('scenes').close();
+      navigate(places.find(place => place.name === card.place));
+    };
+    return button;
+  }));
+}
+
 function bindControls() {
   $('open-exhibits').onclick = () => gallery.show();
   $('evidence-toggle').onclick = () => toggleEvidence($('evidence-toggle').getAttribute('aria-pressed')!=='true');
   $('open-scenes').onclick = () => {
     closeLayers();
     closeSearch();
+    shuffleScenes();
     $('scenes').showModal();
+  };
+  $('shuffle-scenes').onclick = shuffleScenes;
+  $('site-stop').onchange = () => {
+    const site = earth.site();
+    if (!site?.stops) return;
+    const stop = site.stops.find(s => s.id === $('site-stop').value);
+    if (stop) visitSite(site, null, null, stop);
+    else $('site-fit').click();
   };
   function changeView(view) {
     const site = earth.site();
-    if (site?.fitHeights && earth.sloped() !== (view === 'slope')) earth.visit(site, view, true);
+    if (site?.stops?.includes(selectedStop) && earth.sloped() !== (view === 'slope')) earth.visit(site, view, false, selectedStop);
+    else if (site?.fitHeights && earth.sloped() !== (view === 'slope')) earth.visit(site, view, true);
     else earth.setView(view);
   }
   $('top-view').onclick = () => changeView('plan');
   $('angle-view').onclick = () => changeView('slope');
   $('site-fit').onclick = () => {
     const site = earth.site();
-    if(site) earth.visit(site,earth.sloped()?'slope':'plan',true);
+    if(site) {
+      selectedStop = null;
+      if (site.stops) clearSceneHash();
+      earth.visit(site,earth.sloped()?'slope':'plan',true);
+    }
   };
   $('close-scenes').onclick = () => $('scenes').close();
-  for (const link of document.querySelectorAll('[data-place]')) {
-    link.onclick = () => {
-      $('scenes').close();
-      const p = places.find((v) => v.name === link.dataset.place);
-      if (p) navigate(p);
-    };
-  }
   $('home').onclick = resetView;
   $('zoom-in').onclick = () => earth.zoom(0.48);
   $('zoom-out').onclick = () => earth.zoom(2.05);
@@ -576,8 +633,8 @@ function followSceneLink() {
   const route = parseExhibit(location.hash);
   if (route) return visitSite(park, route.exhibit, route.index);
   $('exhibits').close();
-  const site = sites.find(p => location.hash === '#'+p.id);
-  if(site) visitSite(site);
+  const target = regionRoute(location.hash, sites);
+  if(target) visitSite(target.site, null, null, target.stop);
 }
 resize();
 window.addEventListener('resize', resize);

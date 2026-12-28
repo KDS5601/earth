@@ -1,4 +1,4 @@
-import { terrainTiles } from './sites.js?v=ship2';
+import { terrainTiles } from './sites.js?v=regions1';
 
 // A fixed GPU working set, indexed by a tiny page table. Pixel data stays
 // inside the globe material. The browser never requests editable scene files.
@@ -69,7 +69,7 @@ vec3 localSurface(vec3 base,vec2 screen) {
 }
 `;
 
-const URLFor = path=>new URL('../previews/'+path+(path.endsWith('.webp')?'?v=daylight1':''),import.meta.url).href;
+const URLFor = path=>new URL('../previews/'+path,import.meta.url).href;
 const count=16,edge=1032;
 const coords=(x,y)=>y*24+x;
 export function createPages(gl,u,redraw){
@@ -165,18 +165,19 @@ export function createPages(gl,u,redraw){
     const queue=[],base=[];
     if(frame){
       const {origin,dx,dy,site,extent}=frame;
+      const version='?v='+(site.revision ?? 'daylight1');
       gl.uniform1f(u('siteSide'),site.side);
       gl.uniform2fv(u('siteOrigin'),origin);
       gl.uniform2fv(u('siteDx'),dx);
       gl.uniform2fv(u('siteDy'),dy);
       const pixels=site.side*screenWidth/width;
       function addBase(level){
-        const path=focus+'-'+level+'-0-0.webp';
+        const path=focus+'-'+level+'-0-0.webp'+version;
         base.push({id:path,path,level});
       }
       if(baseLevel<0)addBase(0);
       if(!evidenceReady && site.evidence && h<400){
-        const path=focus+'-evidence.webp';
+        const path=focus+'-evidence.webp'+version;
         base.push({id:path,path,evidence:true});
       }
       if(pixels>480 && baseLevel<1)addBase(1);
@@ -184,7 +185,7 @@ export function createPages(gl,u,redraw){
       if(pixels>1520) {
         for(let y=0;y<8;y++) for(let x=0;x<8;x++){
           if(x/8>extent[2] || (x+1)/8<extent[0] || y/8>extent[3] || (y+1)/8<extent[1])continue;
-          const path=focus+'-2-'+(x>>1)+'-'+(y>>1)+'.webp';
+          const path=focus+'-2-'+(x>>1)+'-'+(y>>1)+'.webp'+version;
           queue.push({id:focus+':'+x+'-'+y,path,x,y,site:true,cell:coords(x,16+y),
             priority:Math.hypot(x+.5-8*origin[0],y+.5-8*origin[1])});
         }

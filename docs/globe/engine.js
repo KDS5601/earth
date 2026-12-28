@@ -1,5 +1,5 @@
-import { frameFor, siteAt, siteFocus, wrap } from './sites.js?v=ship2';
-import { tileShader, createPages } from './surface.js?v=ship2';
+import { frameFor, siteAt, siteFocus, wrap } from './sites.js?v=regions1';
+import { tileShader, createPages } from './surface.js?v=regions1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 
 const rad = Math.PI / 180,
@@ -179,7 +179,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     north = unit(lat + 90, lon);
     const groundWidth = h * width / focal;
     const groundHeight = h * height / focal;
-    const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight)+60) : null;
+    const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight),true) : null;
     angled = Boolean(site && h < 450 && preferred === 'slope');
     vertical = angled ? 1 / Math.cos(site.tilt * rad) : 1;
     if (angled) {
@@ -352,10 +352,10 @@ export async function createGlobe({ paint, onClick, onMove }) {
     sloped: () => angled,
     showEvidence: (value) => { evidence = value; redraw(); },
     setView: (view) => { preferred = view; redraw(); },
-    visit: (site, view = 'slope', fit = false) => {
+    visit: (site, view = 'slope', fit = false, stop = site.stops?.[0]) => {
       preferred = view;
-      const height = fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (site.approachHeight || 22);
-      flyTo({ ...siteFocus(site,fit?view:null), height }, fit ? .48 : 1.6);
+      const height = fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (stop?.height ?? site.approachHeight ?? 22);
+      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height }, fit || activeSite?.id === site.id ? .48 : 1.6);
     },
     height: () => h,
     home: () => {

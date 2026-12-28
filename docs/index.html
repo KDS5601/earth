@@ -12,14 +12,14 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="help" href="./guide.html" />
     <link rel="describedby" type="text/plain" href="./llms.txt" title="Earth · AI 안내" />
-    <link rel="stylesheet" href="./globe/styles.css?v=ship2" />
+    <link rel="stylesheet" href="./globe/styles.css?v=regions1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js?v=ship2"></script>
+    <script type="module" src="./globe/app.js?v=regions1"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -272,7 +272,7 @@
         장소 검색은 등록된 주요 장소와 위도, 경도 입력을 지원합니다. 검색어는 기기에서 처리합니다.
       </p>
       <h3>사진 근거</h3>
-      <p>스바티에서 사진 근거를 누르면 부품마다 참조한 사진 수와 추정 범위가 보입니다. 직접 확인되지 않은 부위는 부드럽게 표시합니다. 사진 수만으로 실측 정확도를 판단할 수는 없습니다.</p>
+      <p>지역을 확대하고 사진 근거를 누르면 부품별 관측 수준이 보입니다. 신촌의 외벽은 사선 보기에서 잘 보입니다. 사진 수만으로 실측 정확도를 판단할 수는 없습니다.</p>
       <h3>WGS84 · 1:1</h3>
       <p>적도 반지름 6,378,137 m · 극 반지름 6,356,752.31 m</p>
       <p>
@@ -287,50 +287,20 @@
     <dialog id="scenes" class="glass" aria-labelledby="scenes-title">
       <div class="panel-head">
         <h2 id="scenes-title">지역 탐색</h2>
+        <button type="button" id="shuffle-scenes" aria-controls="scene-grid">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2.5 0 4-2.2 5-4m4-5c1.2-2 2.6-3 4-3h3m-3-3 3 3-3 3"/></svg>
+          다시 섞기
+        </button>
         <button type="button" class="icon" id="close-scenes" aria-label="지역 탐색 닫기">
           <svg><use href="#close" /></svg>
         </button>
       </div>
-      <div class="scene-grid">
-        <button data-place="서울함공원" class="scene-feature scene-park" type="button" aria-label="서울함공원으로 이동">
-          <img src="./previews/seoul-ship/card.webp" loading="lazy" width="1440" height="1080" alt="" />
-          <strong>서울함공원<svg><use href="#arrow" /></svg></strong>
-          <small>서울 마포구 · 서울함과 잠수정 등 전시 7곳</small>
-        </button>
-        <button data-place="충칭 스바티" class="scene-feature" type="button" aria-label="지구에서 충칭 스바티 등롱 광장 확대">
-          <img src="./previews/shibati/card.webp" loading="lazy" width="1440" height="1080" alt="" />
-          <strong>충칭 스바티 · 등롱 광장<svg><use href="#arrow" /></svg></strong>
-          <small>중국 충칭시 위중구 &nbsp;·&nbsp; 건물 외관 &nbsp;·&nbsp; 약 45 × 45 m</small>
-        </button>
-        <button data-place="서울" aria-label="서울 주변 지형으로 이동">
-          <img
-            src="./previews/seoul-terrain.jpg"
-            loading="lazy"
-            width="1080"
-            height="720"
-            alt="서울 일대의 산지와 저지대"
-          />
-          <strong
-            >서울 주변<svg><use href="#arrow" /></svg></strong
-          ><small>100 × 100 km &nbsp;·&nbsp; 37.5665° N, 126.9780° E</small>
-        </button>
-        <button data-place="한라산" aria-label="한라산 주변 지형으로 이동">
-          <img
-            src="./previews/halla-terrain.jpg"
-            loading="lazy"
-            width="1080"
-            height="720"
-            alt="한라산과 제주도 해안 지형"
-          />
-          <strong
-            >한라산 주변<svg><use href="#arrow" /></svg></strong
-          ><small>50 × 50 km &nbsp;·&nbsp; 33.3617° N, 126.5292° E</small>
-        </button>
-      </div>
-      <p>서울함공원에서는 ‘전시 보기’로 내부를 둘러볼 수 있습니다. 전시물과 건물의 배치·치수는 추정값입니다.</p>
+      <div class="scene-grid" id="scene-grid" aria-live="polite"></div>
+      <p>무작위로 고른 네 곳입니다. 다른 장소는 이름으로 검색할 수 있습니다. <a id="scene-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors</a></p>
     </dialog>
     <section id="site-tools" class="glass" hidden aria-label="장소 보기">
       <strong id="site-name"></strong>
+      <select id="site-stop" aria-label="지역 내 이동" hidden></select>
       <button type="button" id="open-exhibits" aria-haspopup="dialog" aria-controls="exhibits" hidden>전시 보기 <span>7</span></button>
       <button type="button" id="top-view" aria-pressed="true" title="북쪽이 위로 향합니다">수직</button>
       <button type="button" id="angle-view" aria-pressed="false" title="거리 방향으로 기울여 봅니다">사선</button>
@@ -340,7 +310,7 @@
       </div>
       <button type="button" id="site-fit" title="구역 전체 보기" aria-label="구역 전체 보기"><svg><use href="#zoom" /></svg></button>
     </section>
-    <p class="park-note" id="park-note" hidden>서울함 앞갑판 · 공원 대표 위치 · 배치 추정</p>
+    <p class="park-note" id="park-note" hidden><span id="site-note"></span> <a id="site-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors</a></p>
     <dialog id="exhibits" class="glass" aria-labelledby="gallery-title">
       <div class="panel-head">
         <div>

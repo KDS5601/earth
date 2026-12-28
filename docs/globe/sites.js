@@ -1,12 +1,15 @@
 import { WGS84 } from './geo.js?v=surface1';
 import { park } from './park.js?v=ship2';
+import { sinchon } from './regions.js?v=regions1';
 
 // Orthographic tile sheets. Offsets are metres in each site's own XY frame.
 // A local site contributes pixels only where its alpha channel has coverage.
 export const sites = [
   { id: 'shibati', evidence: true, name: '충칭 스바티', lat: 29.5552, lon: 106.5698, yaw: 153,
+    title: '충칭 스바티 · 등롱 광장', area: '중국 충칭시 · 위중구 건물 외관',
     side: 52, target: [0, 2, 5], tilt: 53, focus: [0, 11], approachHeight: 20 },
-  park,
+  { ...park, area: '서울 마포구 · 서울함과 잠수정 등 전시 7곳' },
+  sinchon,
 ];
 const rad = Math.PI/180;
 export const wrap = (x) => ((x+540)%360+360)%360-180;
@@ -16,8 +19,18 @@ export function offset(site,lat,lon) {
   return [wrap(lon-site.lon)*rad*WGS84.a*Math.cos(a)/Math.sqrt(scale),
     (lat-site.lat)*rad*WGS84.a*(1-e2)/scale**1.5];
 }
-export function siteAt(point, range) {
-  return sites.find(site=>Math.hypot(...offset(site,point.lat,point.lon))<range);
+export function siteAt(point, range, includeSheet = false) {
+  let best, nearest = Infinity;
+  for (const site of sites) {
+    const distance = Math.hypot(...offset(site,point.lat,point.lon));
+    // The camera can be on the far edge of a sheet, well away from its anchor.
+    const extent = includeSheet ? site.side * Math.SQRT1_2 : 0;
+    if (distance < range + extent && distance < nearest) {
+      best = site;
+      nearest = distance;
+    }
+  }
+  return best;
 }
 export function frameFor(site,lat,lon,sloped,groundWidth,groundHeight) {
   const [e,n]=offset(site,lat,lon);
@@ -48,8 +61,9 @@ export function terrainTiles(lat,lon,width,height,columns) {
 }
 
 // Inverse of the site's local tangent-frame offset, used to frame the plaza.
-export function siteFocus(site, fitView) {
-  const [x,y]= fitView ? [site.target[0],site.target[1]+(fitView==='slope'?site.target[2]*Math.tan(site.tilt*rad):0)] : (site.focus || [0,0]);
+export function siteFocus(site, fitView, stop = site.stops?.[0], view = 'slope') {
+  const target = fitView ? site.target : stop?.target;
+  const [x,y]= target ? [target[0],target[1]+((fitView || view)==='slope'?target[2]*Math.tan(site.tilt*rad):0)] : (site.focus || [0,0]);
   const a=site.yaw*rad;
   const [east,north]=offset(site,site.lat+1,site.lon+1);
   return {lat:site.lat+(x*Math.sin(a)+y*Math.cos(a))/north,
