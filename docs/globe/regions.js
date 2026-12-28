@@ -1,10 +1,10 @@
-import { sections } from './sections.js?v=cuts1';
+import { sections } from './sections.js?v=cuts2';
 
 // Approved public frame and camera targets for the integrated Sinchon preview.
 export const sinchon = {
   id: 'sinchon', name: '신촌 명물길', lat: 37.5575, lon: 126.93755,
   english: 'Sinchon Myeongmul-gil', area: '서울 서대문구 · 유플렉스와 명물길 일대',
-  aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: 'd35fc91725e1d4d13980f5f423b4a3c495c37486',
+  aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: '7e6c77b43735588483161c2a2233ee4c73784f63',
   evidence: true, osm: true, yaw: 25, side: 240, target: [-4, 3, 0], tilt: 58,
   approachHeight: 42, fitHeights: { plan: 300, slope: 300 },
   overview: { target: [-4, 22.8, 0], span: [256, 141] },
@@ -12,6 +12,8 @@ export const sinchon = {
   stops: [
     { id: 'galbi', pin: true, name: '형제갈비', english: 'Hyeongje Galbi', lat: 37.557862, lon: 126.937343,
       aliases: ['신촌 형제갈비', '명물1길', '명물길 2'], target: [0.7, 28.8, 12.8], height: 42 },
+    { id: 'junction', name: '명물길 교차로', english: 'Myeongmul junction',
+      aliases: ['명물1길 교차로', '신촌 교차로', '명물길 보행자우선도로'], target: [-1.62, 15.23, 4], height: 76 },
     { id: 'uplex', pin: true, name: '신촌 유플렉스', english: 'Sinchon U-PLEX', lat: 37.55675, lon: 126.9366132,
       aliases: ['유플렉스', '현대백화점 신촌점', 'Uplex', '신촌 전광판'], target: [-110, -38, 21], height: 54 },
     { id: 'shops', name: '명물길 23·27', english: 'Myeongmul shops', lat: 37.558173, lon: 126.938047,

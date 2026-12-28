@@ -1,5 +1,5 @@
-import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=regions2';
-import { tileShader, createPages } from './surface.js?v=regions2';
+import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=regions3';
+import { tileShader, createPages } from './surface.js?v=regions3';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 
 const rad = Math.PI / 180,

@@ -1,4 +1,5 @@
-"""Rasterize a reviewed, untextured Earth selection. Input is local, output is pixels only."""
+"""Rasterize a reviewed Earth selection. Input is local, output is pixels only."""
+from io import BytesIO
 import json
 import hashlib
 import math
@@ -19,36 +20,58 @@ if (magic, version, size, tag) != (0x46546c67, 2, len(raw), 0x4e4f534a):
     raise ValueError('Invalid selection')
 doc = json.loads(raw[20:20+length])
 scene = doc['scenes'][0]['extras']
-if (doc.get('images') or len(doc['buffers']) != 1 or 'uri' in doc['buffers'][0]
+if (len(doc['buffers']) != 1 or 'uri' in doc['buffers'][0]
         or hashlib.sha256(raw).hexdigest() != spec['inputSha256']
         or not scene['selected'] or scene['horizontalDatum'] != 'WGS84'
         or scene['ground']['verticalDatum'] != 'EGM2008'
         or any(scene['origin'][k] != spec[k] for k in ('lat','lon'))):
     raise ValueError('Check revision, centre and material scope')
 
+expected = {f"{name}@{patch['version']}/{key}"
+            for name, patch in spec.get('groundControls', {}).items() for key in patch['keys']}
+if set(scene['ground'].get('sharedControls', [])) != expected:
+    raise ValueError('Check the shared terrain controls')
 
-def read(index, indices=False):
+
+def read(index, indices=False, width=3):
     a = doc['accessors'][index]
     view = doc['bufferViews'][a['bufferView']]
     start = 28 + length + view.get('byteOffset', 0) + a.get('byteOffset', 0)
-    if 'byteStride' in view or a['componentType'] != (5125 if indices else 5126):
+    if ('byteStride' in view or a['componentType'] != (5125 if indices else 5126)
+            or a['type'] != ('SCALAR' if indices else 'VEC'+str(width))):
         raise ValueError('Unexpected layout')
     return np.frombuffer(raw, '<u4' if indices else '<f4',
-                         a['count'] * (1 if indices else 3), start).reshape(-1, 3)
+                         a['count'] * (1 if indices else width), start).reshape(-1, width)
 
 
-# Project all the selected buildings together. The globe supplies its own ground.
+# Only allow pinned, procedurally generated grayscale finishes from the API.
+# No external resources, uploaded textures or original photographs.
+finishes = []
+for item in doc.get('images') or []:
+    view = doc['bufferViews'][item['bufferView']]
+    start = 28 + length + view.get('byteOffset', 0)
+    data = raw[start:start+view['byteLength']]
+    if ('uri' in item or item['mimeType'] != 'image/png' or
+            hashlib.sha256(data).hexdigest() != spec.get('generatedFinishes', {}).get(item['name'])):
+        raise ValueError('Unreviewed material')
+    with Image.open(BytesIO(data)) as img:
+        if img.mode != 'L' or img.size != (8192,8192):
+            raise ValueError('Expected a generated grayscale tile')
+        finishes.append(np.asarray(img.reduce(8)))
+
+# Project buildings and roads together. The globe supplies its own ground.
+textured = {}
 positions, faces, colors, classes, owners, keys = [], [], [], [], [], []
 found = {}
 for node in doc['nodes']:
     meta = node['extras']
     if meta['kind'] == 'terrain':
         continue
-    if meta['kind'] != 'building' or meta['id'] in found:
+    if meta['kind'] not in ('building', 'road') or meta['id'] in found:
         raise ValueError('Unexpected feature')
     found[meta['id']] = meta['version']
-    primitive, = doc['meshes'][node['mesh']]['primitives']
-    attrs = primitive['attributes']
+    primitives = doc['meshes'][node['mesh']]['primitives']
+    attrs = primitives[0]['attributes']
     xyz = read(attrs['POSITION']).astype(float)
     x, y, z, w = node['rotation']
     if x or z or 'scale' in node:
@@ -57,13 +80,35 @@ for node in doc['nodes']:
     xyz = xyz @ np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]) + node['translation']
     # GLB east/up/south to east/north/up.
     points = xyz[:, [0, 2, 1]] * (1, -1, 1)
-    ind = read(primitive['indices'], True)
+    # Earth emits coverage in material order, sharing one vertex array per mesh.
+    indices = []
+    first = len(faces)
+    for primitive in primitives:
+        attr = primitive['attributes']
+        if any(attr[k] != attrs[k] for k in ('POSITION','COLOR_0')) or primitive.get('mode',4) != 4:
+            raise ValueError('Inconsistent primitive layout')
+        batch = read(primitive['indices'], True)
+        if batch.max() >= len(points):
+            raise ValueError('Index outside feature')
+        material = doc['materials'][primitive['material']]['pbrMetallicRoughness']
+        if 'baseColorTexture' in material:
+            tile = finishes[doc['textures'][material['baseColorTexture']['index']]['source']]
+            uv = read(attr['TEXCOORD_0'], width=2)
+            for i, face in enumerate(batch):
+                textured[first+i] = (tile, uv[face])
+        first += len(batch)
+        indices.append(batch)
+    ind = np.concatenate(indices)
+    coverage = meta.get('coverage')
+    if meta['kind'] == 'road':
+        # A centreline and estimated width have no traced surface observations.
+        coverage = [dict(key=meta['id'],triangles=len(ind),views=0,detail=0)]
     face_class = np.repeat([0 if not p['views'] else 64 if p['detail'] == 1
-                            else 148 if p['views'] == 1 else 255 for p in meta['coverage']],
-                           [p['triangles'] for p in meta['coverage']])
+                            else 148 if p['views'] == 1 else 255 for p in coverage],
+                           [p['triangles'] for p in coverage])
     if len(face_class) != len(ind):
         raise ValueError('Coverage differs from geometry')
-    for part in meta['coverage']:
+    for part in coverage:
         owners.extend([len(keys)] * part['triangles'])
         keys.append(part['key'])
     classes.extend(face_class)
@@ -130,7 +175,14 @@ def paint(projected, width, height, span, x0=0, y0=0, mask=False, card=False, se
         used = (a>=-1e-7)&(b>=-1e-7)&(a+b<=1.0000001)&(depth>tile)
         tile[used] = depth[used]
         target = image[top:bottom,left:right]
-        target[used,:3] = classes[i] if mask else palette[i]
+        if not mask and i in textured:
+            texture, (o, j, k) = textured[i]
+            uv = o + a[used,None]*(j-o) + b[used,None]*(k-o)
+            col, row = np.floor(uv*len(texture)).astype(int).T % len(texture)
+            # Both base colour and the generated tile are in sRGB.
+            target[used,:3] = np.rint(palette[i]*(texture[row,col,None]/255.0)).astype('uint8')
+        else:
+            target[used,:3] = classes[i] if mask else palette[i]
         target[used,3] = 255
         if audit:
             owner[top:bottom,left:right][used] = 1+owners[i]

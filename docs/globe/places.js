@@ -1,6 +1,6 @@
 import { parseLatLon, plainCoords } from './geo.js?v=surface1';
 import { park, exhibits } from './park.js?v=ship2';
-import { sites, siteFocus } from './sites.js?v=regions2';
+import { sites, siteFocus } from './sites.js?v=regions3';
 
 // Curated camera targets, not surveyed boundaries. Order sets collision priority on the globe.
 const data = [

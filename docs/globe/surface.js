@@ -1,4 +1,4 @@
-import { terrainTiles } from './sites.js?v=regions2';
+import { terrainTiles } from './sites.js?v=regions3';
 
 // A fixed GPU working set, indexed by a tiny page table. Pixel data stays
 // inside the globe material. The browser never requests editable scene files.

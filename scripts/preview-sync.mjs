@@ -49,6 +49,9 @@ function bake(id, input, dest) {
   for (const [model, version] of Object.entries(region.models))
     if (!catalog.items.some(entry => entry.id === model && entry.version === version))
       throw Error('Review the current version of ' + model);
+  for (const [id, patch] of Object.entries(region.groundControls ?? {}))
+    if (!catalog.items.some(entry => entry.id === id && entry.kind === 'terrain' && entry.version === patch.version))
+      throw Error('Review the ground patch ' + id);
   if (createHash('sha256').update(readFileSync(input)).digest('hex') !== region.inputSha256)
     throw Error('The local selection differs from the reviewed geometry.');
   const output = resolve(dest);

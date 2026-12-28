@@ -71,7 +71,10 @@ test('overview and registered cutaways stay on the shared Sinchon ground', async
   assert.equal(searchPlaces('신촌')[0].stop, null);
   assert.equal(regionRoute('#sinchon/galbi', sites).stop.id, 'galbi');
   const sections=sinchon.stops.filter(s=>s.cut);
-  assert.equal(sections.length,13);
+  assert.equal(sections.length,15);
+  assert.equal(searchPlaces('명물1길 교차로')[0].stop.id,'junction');
+  assert.equal(regionRoute('#sinchon/junction',sites).stop.cut,undefined);
+  assert.ok(['northwest','m14'].every(id=>sections.some(s=>s.id===id)));
   for(const stop of sections){
     const pos=siteFocus(sinchon,null,stop);
     const sheet=sheetFor(sinchon,stop);
