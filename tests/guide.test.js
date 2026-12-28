@@ -72,7 +72,13 @@ test('the default request renders locally and changing tabs keeps submission opt
     if (copied) byId(id + '-tab').click();
     await byId('copy-request').click();
     if (id === 'render' || id === 'lookup') assert.doesNotMatch(copied, /git push|my fork|pull request|\/v1\/submissions/i);
-    else assert.match(copied, /\/v1\/submissions/);
+    else {
+      assert.match(copied, /\/v1\/submissions/);
+      assert.match(copied,/GitHub plugin is unavailable.*without asking/);
+      assert.match(copied,/presume permission.*strong contrary evidence/);
+      assert.match(copied,/\/v1\/overview/);
+      assert.match(copied,/cameraPosition/);
+    }
     if (id === 'render') assert.match(copied, /earth_extract.*select.*GLB/);
   }
   assert.match(instructions, /earth_extract/);
@@ -89,6 +95,7 @@ test('the explorer links to the Korean request, which copies only its text and a
     .map(([, text]) => text.replace('<wbr>', ''));
   assert.equal(lines.length, 2);
   assert.match(lines[0], /건물·도로·지형.*Earth.*원본 사진과 개인정보.*제출/);
+  assert.match(lines[0],/광역 사진.*GitHub 연결 없이.*공공장소.*뚜렷할 때만/);
   assert.equal(lines[1], 'https://kds5601.github.io/earth/llms.txt');
   assert.match(guide, /직접 찍은 사진을 첨부하고.*붙여넣어 보내세요/);
   assert.match(guide, /복사만으로는 제출되지 않습니다/);
@@ -122,7 +129,8 @@ test('the explorer links to the Korean request, which copies only its text and a
 
 test('photo instructions separate contributor policy from the requested work', () => {
   const policy = guide.match(/<aside id="photo-rights"[^>]*>([\s\S]*?)<\/aside>/)[1];
-  assert.match(policy, /직접 촬영한 사진/);
+  assert.match(policy, /공공장소 사진은 바로 분석/);
+  assert.match(policy, /워터마크.*공유 금지.*때만/);
   assert.match(policy, /공용공간/);
   assert.match(policy, /사생활 공간은 구현하지 않습니다/);
   assert.match(policy, /직접 가릴 필요는 없습니다/);

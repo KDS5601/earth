@@ -8,7 +8,9 @@
 
 ## 모델 원본과 기여
 
-[별도 원본 저장소](https://github.com/KDS5601/earth-assets)에 모델별 명세, C# 생성기, 수치 지형 자료와 [OpenAPI 명세](https://github.com/KDS5601/earth-assets/blob/main/openapi.json)를 관리합니다. Git에 연결된 AI는 필요한 모델 코드를 읽고 변경 사항을 풀 리퀘스트로 제안합니다. 원본을 받는 쪽에서 3D 모델을 만들고 각자의 방식으로 사용합니다.
+[홈페이지 기여 API](https://kds5601.github.io/earth/guide.html#contribute)를 이용하면 GitHub 플러그인이나 로그인 없이 바로 기여할 수 있습니다. 공공장소 사진은 권한 문제가 뚜렷할 때만 확인합니다. 넓은 풍경은 AI가 [광역 API](https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json)로 윤곽을 추출합니다. 카메라 위치와 촬영 방향은 계산에만 쓰고 원본 사진은 기기에 둡니다.
+
+[별도 원본 저장소](https://github.com/KDS5601/earth-assets)에 모델별 명세, C# 생성기, 수치 지형 자료와 [OpenAPI 명세](https://github.com/KDS5601/earth-assets/blob/main/openapi.json)를 관리합니다. 원본을 받는 쪽에서 3D 모델을 만들고 각자의 방식으로 사용합니다.
 
 웹에는 미리 렌더링한 이미지만 게시합니다. 지구 전체와 한국 주변은 원본과 같은 고도 표본에서 음영과 색을 미리 계산합니다. 지역 미리보기는 실제 GLB 지형을 투영해 만듭니다. 탐색 시 외부 지도 타일이나 3D 원본을 불러오지 않으며 다운로드 기능을 두지 않습니다.
 

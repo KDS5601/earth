@@ -1,6 +1,7 @@
 // AI clients need only Node and the approved JSON. No browser, Git or credentials.
 import { readFileSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import exifr from 'exifr';
 
 export const endpoint = 'https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1';
 const maxBytes = 1024 * 1024;
@@ -18,6 +19,39 @@ function input(path) {
   return { raw, obj };
 }
 
+const cameraRanges = {
+  lat:[-90,90],lon:[-180,180],altitudeM:[-12000,100000],accuracyM:[0,100000],
+  headingDeg:[0,360],pitchDeg:[-90,90],rollDeg:[-180,180],horizontalFovDeg:[1,175],
+  focalLength35mm:[1,10000],heightAboveGroundM:[.01,20000],
+};
+const allowed = (key,v) => Object.hasOwn(cameraRanges,key) && Number.isFinite(v) &&
+  v>=cameraRanges[key][0] && v<=cameraRanges[key][1];
+
+// Only geometry-related numbers can leave the device. Never pass a path or URL
+// to the metadata reader and never treat magnetic headings as true bearings.
+export async function cameraFromPhoto(path) {
+  const stat=statSync(path);
+  check(stat.isFile() && stat.size<=100*1024*1024,'Expected a local photo up to 100 MiB.');
+  const tags=await exifr.parse(readFileSync(path),{
+    gps:true,translateValues:false,
+    pick:['GPSLatitude','GPSLatitudeRef','GPSLongitude','GPSLongitudeRef','GPSAltitude','GPSAltitudeRef',
+      'GPSImgDirectionRef','GPSImgDirection','GPSHPositioningError','FocalLengthIn35mmFormat'],
+  }) ?? {};
+  const camera={};
+  if(allowed('lat',tags.latitude)&&allowed('lon',tags.longitude)){
+    camera.lat=tags.latitude;
+    camera.lon=tags.longitude;
+  }
+  if(Number.isFinite(tags.GPSAltitude)){
+    const elevation=(tags.GPSAltitudeRef===1?-1:1)*tags.GPSAltitude;
+    if(allowed('altitudeM',elevation))camera.altitudeM=elevation;
+  }
+  if(tags.GPSImgDirectionRef==='T'&&allowed('headingDeg',tags.GPSImgDirection))camera.headingDeg=tags.GPSImgDirection;
+  if(allowed('accuracyM',tags.GPSHPositioningError))camera.accuracyM=tags.GPSHPositioningError;
+  if(allowed('focalLength35mm',tags.FocalLengthIn35mmFormat))camera.focalLength35mm=tags.FocalLengthIn35mmFormat;
+  return camera;
+}
+
 function inspect(obj, live, depth = 0) {
   check(depth <= 32, 'Input is too deeply nested.');
   if (typeof obj === 'string') {
@@ -30,6 +64,14 @@ function inspect(obj, live, depth = 0) {
     !/private local study|test geometry only|test fixture/i.test(obj.license ?? ''),
     'Do not submit test fixtures or private drafts.');
   for (const [key, value] of Object.entries(obj)) {
+    if (depth===0 && (key==='camera' || key==='cameraPosition')) {
+      const valid=Array.isArray(value) ? key==='cameraPosition' && [2,3].includes(value.length) &&
+        value.every((v,i)=>allowed(['lat','lon','altitudeM'][i],v)) :
+        value && typeof value==='object' && Object.keys(value).length &&
+        Object.entries(value).every(([k,v])=>allowed(k,v));
+      check(valid,'Remove unrecognized camera metadata. Use only numeric position and viewing parameters.');
+      continue;
+    }
     check(!/^(?:raw|exif|media|photo|videoData|file|filePath|camera|cameraPosition|cameraLocation|email|token|password|apiKey|secret|account|author)$/i.test(key),
       'Remove files, capture locations, credentials and personal data.');
     if (key === 'sourceUrl') {
@@ -54,6 +96,23 @@ async function call(path, body, status, send) {
 
 export async function contribute(args, send = fetch) {
   const [file,...options] = args;
+  if (file === '--overview') {
+    check(options.length===1 || (options.length===3 && options[1]==='--photo'),
+      'Use --overview TRACES.json [--photo FILE]');
+    const query=input(options[0]);
+    check(Object.keys(query.obj).every(k=>['imageSize','traces','registration','tolerancePx','camera','cameraPosition'].includes(k)),
+      'Use image coordinates and numeric camera metadata only.');
+    inspect(query.obj,false);
+    let body=query.raw;
+    if(options[2]){
+      const camera=await cameraFromPhoto(options[2]);
+      if(query.obj.cameraPosition){
+        for(const key of ['lat','lon','altitudeM'])delete camera[key];
+      }
+      if(Object.keys(camera).length)body=JSON.stringify({...query.obj,camera:{...camera,...query.obj.camera}});
+    }
+    return call('/overview',body,200,send);
+  }
   if (file === '--stats') {
     const ids = [...new Set(options)];
     check(ids.length > 0 && ids.length <= 32 && ids.every(id=>idPattern.test(id)), 'Use 1–32 contribution IDs.');
@@ -79,9 +138,12 @@ export async function contribute(args, send = fetch) {
   inspect(feature.obj,live);
   if (terrain) inspect(terrain.obj,live);
   if (!mode) return {checkedLocally:true,received:false,bytes:Buffer.byteLength(body)};
-  const reply=await call(live?'/submissions':'/submissions?validateOnly=true',body,live?202:200,send);
-  check(live ? reply.received===true && reply.published===false && idPattern.test(reply.contributionId) :
-    reply.valid===true && reply.received===false,'Unexpected Earth response.');
+  const validation=await call('/submissions?validateOnly=true',body,200,send);
+  check(validation.valid===true && validation.received===false,'Unexpected Earth validation response.');
+  if(!live)return validation;
+  const reply=await call('/submissions',body,202,send);
+  check(reply.received===true && reply.published===false && idPattern.test(reply.contributionId),
+    'Unexpected Earth response.');
   return reply;
 }
 
