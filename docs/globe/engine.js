@@ -1,5 +1,5 @@
-import { frameFor, siteAt, siteFocus, wrap } from './sites.js?v=regions1';
-import { tileShader, createPages } from './surface.js?v=regions1';
+import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=regions2';
+import { tileShader, createPages } from './surface.js?v=regions2';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 
 const rad = Math.PI / 180,
@@ -148,6 +148,8 @@ export async function createGlobe({ paint, onClick, onMove }) {
     gray = false,
     evidence = false,
     activeSite = null,
+    activeSheet = null,
+    section = null,
     preferred = 'plan',
     angled = false,
     vertical = 1;
@@ -181,15 +183,18 @@ export async function createGlobe({ paint, onClick, onMove }) {
     const groundHeight = h * height / focal;
     const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight),true) : null;
     angled = Boolean(site && h < 450 && preferred === 'slope');
-    vertical = angled ? 1 / Math.cos(site.tilt * rad) : 1;
+    const sheet = angled && section && h <= Math.max(50,section.height*2)
+      ? sheetFor(site,section) : site;
+    const frame = sheet ? frameFor(sheet,lat,lon,angled,groundWidth,groundHeight) : null;
+    activeSheet = frame?.site || null;
+    activeSite = frame ? site : null;
+    vertical = angled ? 1 / Math.cos(sheet.tilt * rad) : 1;
     if (angled) {
-      const a = site.yaw * rad, c = Math.cos(a), s = Math.sin(a);
+      const a = sheet.yaw * rad, c = Math.cos(a), s = Math.sin(a);
       const e = east;
       east = e.map((v,i)=>c*v+s*north[i]);
       north = north.map((v,i)=>c*v-s*e[i]);
     }
-    const frame = site ? frameFor(site,lat,lon,angled,groundWidth,groundHeight) : null;
-    activeSite = frame?.site || null;
     eye = position({ lat, lon }).map((v, i) => v + (normal[i] * h) / radius);
     const rim = clamp((h - 3100000) / 6100000, 0, 1);
     aura.hidden = !rim;
@@ -200,7 +205,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
       aura.style.opacity = rim;
     }
     show(eye, normal, east, north, width / (2 * focal), vertical * height / (2 * focal), rim, gray,
-      {lat,lon,h,width:groundWidth,height:groundHeight*vertical,screenWidth:canvas.width,frame,evidence});
+      {lat,lon,h,width:groundWidth,height:groundHeight*Math.abs(vertical),screenWidth:canvas.width,frame,evidence});
     paint();
   }
   function fitHeight() {
@@ -288,7 +293,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     if (Math.hypot(p.x - down.x, p.y - down.y) > 4) maybeClick = false;
     const speed = (2 * h * Math.tan(fovy / 2)) / height / WGS84.a / rad;
     if (pointers.size === 1) {
-      const angle = angled && activeSite ? activeSite.yaw * rad : 0;
+      const angle = angled && activeSheet ? activeSheet.yaw * rad : 0;
       const dx = p.x - a.x, dy = (p.y - a.y)*vertical;
       lon = wrap(lon - ((dx*Math.cos(angle) + dy*Math.sin(angle)) * speed) / Math.max(0.015, Math.cos(lat * rad)));
       lat = clamp(lat + (dy*Math.cos(angle)-dx*Math.sin(angle)) * speed, -90, 90);
@@ -349,16 +354,21 @@ export async function createGlobe({ paint, onClick, onMove }) {
     resize,
     center: () => ({ lat, lon }),
     site: () => activeSite,
+    cut: () => activeSheet?.cut,
     sloped: () => angled,
     showEvidence: (value) => { evidence = value; redraw(); },
     setView: (view) => { preferred = view; redraw(); },
     visit: (site, view = 'slope', fit = false, stop = site.stops?.[0]) => {
       preferred = view;
-      const height = fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (stop?.height ?? site.approachHeight ?? 22);
-      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height }, fit || activeSite?.id === site.id ? .48 : 1.6);
+      section = !fit && stop?.cut ? stop : null;
+      const span = fit && view === 'slope' && site.overview?.span;
+      const distance = span ? focal*Math.max(span[0]/width,span[1]/height) :
+        fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (stop?.height ?? site.approachHeight ?? 22);
+      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height:distance }, activeSite?.id === site.id ? .48 : 1.6);
     },
     height: () => h,
     home: () => {
+      section = null;
       preferred = 'plan';
       flyTo({ ...HOME, height: fitHeight() });
       autoFit = true;

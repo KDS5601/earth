@@ -9,8 +9,10 @@
         "kr-seoul-sinchon-myeongmul-23-32": 5
       },
       "tree": "3b3893b37c5dd16e32c46fc601e170f93defad29",
-      "inputSha256": "5cb2246d50909e4c89a1acfa94072de515d353d29ea3aeceb44b93bbc92a1704",
-      "imagesSha256": "10942f750f9efbaa3dec9af2d6d692895218b6636d550ffef9a209a2fbe6792c"
+      "selection": "examples/sinchon-fusion.json",
+      "sections": "sinchon-sections.json",
+      "inputSha256": "5ddbfc91f77df5c533932455bb0c06fcf28f6e27083395df6230cf220f25981d",
+      "imagesSha256": "4921dafe5a419b0f41463800f15bf272277eac19007f61482452b888b4e205f1"
     }
   }
 }

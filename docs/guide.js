@@ -13,7 +13,7 @@ function selectPrompt(id) {
     option.setAttribute('aria-pressed', String(key === id));
     byId(key).hidden = key !== id;
   }
-  byId('submission').hidden = id === 'lookup';
+  byId('submission').hidden = id !== 'photo' && id !== 'revise';
   status.textContent = byId('photo-status').textContent = '';
 }
 for (const option of choices.querySelectorAll('button')) {

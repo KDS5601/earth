@@ -1,6 +1,6 @@
 import { parseLatLon, plainCoords } from './geo.js?v=surface1';
 import { park, exhibits } from './park.js?v=ship2';
-import { sites, siteFocus } from './sites.js?v=regions1';
+import { sites, siteFocus } from './sites.js?v=regions2';
 
 // Curated camera targets, not surveyed boundaries. Order sets collision priority on the globe.
 const data = [
@@ -109,10 +109,10 @@ for (const site of sites.filter(s => s.stops)) {
   for (const target of [site, ...site.stops]) {
     const position = target.lat == null ? siteFocus(site, null, target, 'plan') : target;
     places.push({
-      name: target.name, english: target.english, aliases: target.aliases, kind: 'landmark',
+      name: target.name, english: target.english ?? target.id, aliases: target.aliases, kind: 'landmark',
       lat: position.lat, lon: position.lon, height: target.height ?? site.approachHeight,
-      area: target === site ? site.area : site.name + ' · 배치 추정',
-      site, stop: target === site ? site.stops[0] : target,
+      area: target === site ? site.area : target.cut ? site.name + ' · 부분 보기' : site.name + ' · 배치 추정',
+      site, stop: target === site ? (site.overview ? null : site.stops[0]) : target,
     });
   }
 }

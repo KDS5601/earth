@@ -26,10 +26,16 @@ export async function build() {
     'previews/world.jpg',
     'previews/korea.jpg',
     'globe/regions.js',
+    'globe/sections.js',
     ...sites.flatMap(({id,evidence})=>[
       'previews/'+id+'/card.webp',
       ...(evidence ? ['plan','slope'].map(view=>'previews/'+id+'/'+view+'-evidence.webp') : []),
     ]),
+    ...sites.flatMap(site => (site.stops ?? []).filter(stop=>stop.cut).flatMap(stop=>{
+      if (!/^[a-z0-9-]+$/.test(stop.id)) throw Error('Invalid section');
+      const image='previews/'+site.id+'/cut-'+stop.id;
+      return [image+'.webp',image+'-evidence.webp'];
+    })),
     ...exhibits.flatMap(exhibit => [
       thumbnail(exhibit), ...exhibit.views.map((_, i) => still(exhibit, i)),
     ]),

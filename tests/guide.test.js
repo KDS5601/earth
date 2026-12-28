@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 
 const docs = new URL('../docs/', import.meta.url);
 const read = (file) => readFile(new URL(file, docs), 'utf8');
@@ -37,9 +38,45 @@ test('guide controls reference local elements and portable Pages assets', async 
     await access(new URL(path, docs));
   const mask = script.match(/mask\.src = '([^']+)'/)[1];
   await access(new URL(mask, docs));
-  assert.match(guide, /href="\.\/#shibati"/);
+  assert.match(guide, /<a class="primary" href="\.\/"/);
+  assert.match(guide, /<figcaption>\s*<a href="\.\/#shibati"/);
   assert.doesNotMatch(guide, /(?:src|action)="https?:|<form\b|type="file"/i);
   assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon|\.glb\b|\.obj\b|https?:\/\//i);
+});
+
+test('the default request renders locally and changing tabs keeps submission opt-in', async () => {
+  assert.match(guide, /aria-pressed="true" aria-controls="render"/);
+  const elements = new Map();
+  function byId(id) {
+    if (!elements.has(id)) elements.set(id, {
+      addEventListener(type, handler) { this[type] = handler; },
+    });
+    return elements.get(id);
+  }
+  const tabs = ['render', 'lookup', 'photo', 'revise'];
+  const groups = [...tabs, 'submission'].map(id => {
+    const [, hidden, textContent] = guide.match(new RegExp('<div id="' + id + '"( hidden)?>([\\s\\S]*?)</div>'));
+    return Object.assign(byId(id), { hidden: Boolean(hidden), textContent });
+  });
+  const buttons = tabs.map(id => Object.assign(byId(id + '-tab'), {
+    getAttribute: () => id, setAttribute() {},
+  }));
+  byId('choices').querySelectorAll = () => buttons;
+  byId('prompt').querySelectorAll = () => groups.filter(group => !group.hidden);
+  let copied;
+  runInNewContext(script, {
+    document: { getElementById: byId },
+    navigator: { clipboard: { writeText: async text => { copied = text; } } },
+  });
+  for (const id of ['render', 'photo', 'lookup', 'revise', 'render']) {
+    if (copied) byId(id + '-tab').click();
+    await byId('copy-request').click();
+    if (id === 'render' || id === 'lookup') assert.doesNotMatch(copied, /git push|my fork|pull request|\/v1\/submissions/i);
+    else assert.match(copied, /\/v1\/submissions/);
+    if (id === 'render') assert.match(copied, /earth_extract.*select.*GLB/);
+  }
+  assert.match(instructions, /earth_extract/);
+  assert.match(instructions, /missingLayers/);
 });
 
 test('photo instructions separate contributor policy from the requested work', () => {
@@ -49,49 +86,30 @@ test('photo instructions separate contributor policy from the requested work', (
   assert.match(policy, /사생활 공간은 구현하지 않습니다/);
   assert.match(policy, /직접 가릴 필요는 없습니다/);
   assert.doesNotMatch(policy, /가려 주세요|잘라 내/);
-  assert.match(guide, /aria-pressed="true" aria-controls="photo"/);
+  assert.match(guide, /aria-pressed="false" aria-controls="photo"/);
   assert.match(guide, /id="prompt" lang="en"/);
-  const photo = guide.match(/<div id="photo">([\s\S]*?)<\/div>/)[1];
+  const photo = guide.match(/<div id="photo" hidden>([\s\S]*?)<\/div>/)[1];
   assert.doesNotMatch(photo, /[가-힣]|authorship|copyright/i);
   assert.match(photo, /Omit private and hidden areas/);
 });
 
-test('contribution prompts target a fork and a PR, while lookup stays read-only', () => {
-  const submission = guide.match(/<div id="submission">([\s\S]*?)<\/div>/)[1];
-  const lookup = guide.match(/<div id="lookup" hidden>([\s\S]*?)<\/div>/)[1];
-  assert.match(lookup, /Read only/);
-  assert.doesNotMatch(lookup, /git push|pull request/i);
-  assert.match(submission, /git push.*my fork/i);
-  assert.match(submission, /Create or reuse my fork automatically/);
-  assert.match(submission, /new branch from upstream main/);
-  assert.match(submission, /Verify the submitted commit/);
-  assert.match(submission, /without duplicate PRs/);
-  assert.match(submission, /Never push directly to main or merge/);
-  assert.match(submission, /href="\.\/llms\.txt"/);
-  assert.match(submission, /pull request against KDS5601\/earth-assets:main/);
-  assert.match(submission, /PR URL/);
-  assert.match(submission, /Exclude raw media/);
-  assert.match(submission, /windows and mirror reflections/);
-  assert.match(submission, /Leave original files unchanged/);
-  assert.match(submission, /AGENTS\.md/);
-  assert.doesNotMatch(guide.match(/<div id="prompt"[^>]*>([\s\S]*?)<div class="copy-row">/)[1],
-    /\/v1\/|localhost|127\.0\.0\.1/);
-});
-
-test('the guide distinguishes local checks from attributed GitHub contributions', () => {
-  const section = guide.match(/<section id="contribute"[^>]*>([\s\S]*?)<\/section>/)[1];
-  assert.match(section, /로그인 없이/);
-  assert.match(section, /본인 GitHub 계정/);
-  assert.match(section, /제출 계정과 변경 내역/);
-  assert.match(section, /관리자가 요청할 때만/);
-  assert.match(section, /자동 병합되지 않습니다/);
-  assert.match(guide, /일반 채팅만으로는 기여를 제출할 수 없습니다/);
-  assert.match(section, /AI가 제출하고 링크를 드립니다/);
-  assert.doesNotMatch(section, /Fork를 눌러|확인해 주세요|브랜치에 .*푸시합니다|\/compare/);
-  assert.match(instructions, /scripts\/submit-model\.mjs/);
-  for (const name of ['Codex', 'Claude Code', 'Antigravity', 'https://github.com/KDS5601/earth-assets/pulls']) {
-    assert.ok(guide.includes(name) && instructions.includes(name), name);
+test('anonymous contribution instructions are write-only and separate from local rendering', () => {
+  const submission = guide.match(/<div id="submission" hidden>([\s\S]*?)<\/div>/)[1];
+  const contract = 'https://earth-contributions.vivaciousaccordion32.chatgpt.site';
+  for (const text of [instructions, submission]) {
+    assert.ok(text.includes(contract+'/openapi.json'));
+    assert.ok(text.includes(contract+'/v1/submissions'));
+    assert.match(text, /202/);
   }
-  assert.match(instructions, /only when the maintainer requests it/);
-  assert.doesNotMatch(guide, /type="password"|<form\b/i);
+  assert.match(instructions,/validateOnly=true/);
+  assert.doesNotMatch(instructions,/submit-model\.mjs|git push|contributor signs in/i);
+  assert.match(instructions,/only when the maintainer requests it/);
+  assert.match(submission, /Leave original files unchanged/);
+  assert.match(submission, /windows and mirror reflections/);
+  assert.match(submission, /Exclude raw media/);
+  assert.match(guide, /로그인 없이/);
+  assert.match(guide, /다시 조회할 수 없/);
+  assert.match(guide, /자동 병합되지 않습니다/);
+  assert.doesNotMatch(guide, /git push|my fork|pull request|본인 GitHub 계정|type="password"|<form\b/i);
+  assert.doesNotMatch(script,/fetch\(|XMLHttpRequest|sendBeacon/);
 });

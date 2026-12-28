@@ -204,7 +204,7 @@ li::before {
 #photo-rights p + p, #prompt p + p, #submission { margin-top: 10px; }
 #choices {
   display: grid;
-  grid-template-columns: repeat(3,1fr);
+  grid-template-columns: repeat(4,1fr);
   padding: 4px;
   background: #070f1a;
   border-radius: 11px;
@@ -289,6 +289,7 @@ footer { justify-content: space-between; padding: 26px 0 40px; }
   figcaption { padding-inline: 11px; font-size: 12px; }
   #evidence { gap: 6px; font-size: 12px; }
   .legend { gap: 8px; font-size: 10px; top: 5px; }
+  #choices { grid-template-columns: repeat(2,1fr); }
   #choices button { font-size: 13px; }
   .links a { font-size: 14px; gap: 6px; }
   .request { padding: 18px; }

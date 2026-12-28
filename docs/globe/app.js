@@ -1,6 +1,6 @@
-import { sites, siteAt } from './sites.js?v=regions1';
-import { regionCards, regionRoute, sampleRegions } from './regions.js?v=regions1';
-import { createGlobe, lowLimit } from './engine.js?v=regions1';
+import { sites, siteAt, siteFocus } from './sites.js?v=regions2';
+import { regionCards, regionRoute, sampleRegions } from './regions.js?v=regions2';
+import { createGlobe, lowLimit } from './engine.js?v=regions2';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -12,7 +12,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=regions1';
+import { places, searchPlaces } from './places.js?v=regions2';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -110,16 +110,16 @@ function clearSceneHash() {
 }
 const gallery = createGallery(setSceneHash);
 let selectedStop;
-function visitSite(site, exhibit, shot, stop = site.stops?.[0]) {
+function visitSite(site, exhibit, shot, stop = site.overview ? null : site.stops?.[0]) {
   $('scenes').close();
   closeLayers();
   closeSearch();
   if (measuring) toggleMeasure(false);
   showPoint(null);
   selectedStop = stop;
-  earth.visit(site, 'slope', false, stop);
+  earth.visit(site, 'slope', Boolean(site.overview && !stop), stop);
   if (exhibit && site.id === park.id) gallery.show(exhibit, shot);
-  else setSceneHash('#' + site.id + (stop && stop !== site.stops[0] ? '/' + stop.id : ''));
+  else setSceneHash('#' + site.id + (stop ? '/' + stop.id : ''));
 }
 function navigate(place) {
   closeSearch();
@@ -240,6 +240,7 @@ function resize() {
 }
 
 const pins = [];
+const overviewPins = [];
 function makeLabels() {
   for (const site of sites) {
     const button = document.createElement('button');
@@ -250,6 +251,15 @@ function makeLabels() {
     button.hidden = true;
     $('labels').append(button);
     pins.push({site, button});
+    for (const stop of site.stops?.filter(s => s.pin) ?? []) {
+      const marker = document.createElement('button');
+      marker.className = 'site-pin area-pin';
+      marker.textContent = stop.name;
+      marker.onclick = () => visitSite(site, null, null, stop);
+      marker.hidden = true;
+      $('labels').append(marker);
+      overviewPins.push({site, stop, marker});
+    }
   }
   places.forEach((p) => {
     if (p.kind !== 'city') return;
@@ -284,6 +294,17 @@ function drawLabels() {
     }
   }
   const showView = active && !measuring && !selected && altitude < (active.stops ? 400 : 240);
+  for (const {site,stop,marker} of overviewPins) {
+    const p = showView && site.id === active.id && altitude > 100 &&
+      earth.project(siteFocus(site,null,stop,earth.sloped()?'slope':'plan'));
+    marker.hidden = !p || p.y<120 || p.y>h-112 || p.x<12 || p.x>w-12 ||
+      occupied.some(q=>Math.abs(q.x-p.x)<96 && Math.abs(q.y-p.y)<40);
+    if (!marker.hidden) {
+      marker.style.left=Math.max(53,Math.min(w-53,p.x))+'px';
+      marker.style.top=(p.y-24)+'px';
+      occupied.push(p);
+    }
+  }
   hide('site-tools',!showView);
   const inPark = showView && active.id === park.id;
   hide('open-exhibits', !inPark);
@@ -293,6 +314,7 @@ function drawLabels() {
   hide('site-credit', !active?.osm);
   if (inPark || stops) {
     const note = inPark ? '서울함 앞갑판 · 공원 대표 위치 · 배치 추정' :
+      earth.cut() ? '일부 면을 걷어 낸 보기 · 배치 추정' :
       earth.sloped() ? '사진에서 확인된 면 · 위치와 치수 추정' : '외벽은 사선 보기에서 잘 보입니다';
     if ($('site-note').textContent !== note) $('site-note').textContent = note;
   }
@@ -300,7 +322,14 @@ function drawLabels() {
     const control = $('site-stop');
     if (control.dataset.region !== active.id) {
       control.dataset.region = active.id;
-      control.replaceChildren(new Option('구역 전체', ''), ...stops.map(stop => new Option(stop.name, stop.id)));
+      control.replaceChildren(new Option('구역 전체', ''));
+      for (const [label,group] of [['거리와 건물',stops.filter(s=>!s.cut)],['가려진 부분 보기',stops.filter(s=>s.cut)]]) {
+        if (!group.length) continue;
+        const options = document.createElement('optgroup');
+        options.label = label;
+        options.append(...group.map(stop => new Option(stop.name, stop.id)));
+        control.append(options);
+      }
     }
     control.value = stops.includes(selectedStop) ? selectedStop.id : '';
   }
@@ -516,7 +545,7 @@ function bindControls() {
     const site = earth.site();
     if(site) {
       selectedStop = null;
-      if (site.stops) clearSceneHash();
+      if (site.stops) setSceneHash('#'+site.id);
       earth.visit(site,earth.sloped()?'slope':'plan',true);
     }
   };

@@ -1,6 +1,8 @@
 """Rasterize a reviewed, untextured Earth selection. Input is local, output is pixels only."""
 import json
+import hashlib
 import math
+import re
 import struct
 import sys
 from pathlib import Path
@@ -18,7 +20,9 @@ if (magic, version, size, tag) != (0x46546c67, 2, len(raw), 0x4e4f534a):
 doc = json.loads(raw[20:20+length])
 scene = doc['scenes'][0]['extras']
 if (doc.get('images') or len(doc['buffers']) != 1 or 'uri' in doc['buffers'][0]
-        or scene['integration']['verifiedTree'] != spec['tree']
+        or hashlib.sha256(raw).hexdigest() != spec['inputSha256']
+        or not scene['selected'] or scene['horizontalDatum'] != 'WGS84'
+        or scene['ground']['verticalDatum'] != 'EGM2008'
         or any(scene['origin'][k] != spec[k] for k in ('lat','lon'))):
     raise ValueError('Check revision, centre and material scope')
 
@@ -34,7 +38,7 @@ def read(index, indices=False):
 
 
 # Project all the selected buildings together. The globe supplies its own ground.
-positions, faces, colors, classes = [], [], [], []
+positions, faces, colors, classes, owners, keys = [], [], [], [], [], []
 found = {}
 for node in doc['nodes']:
     meta = node['extras']
@@ -59,6 +63,9 @@ for node in doc['nodes']:
                            [p['triangles'] for p in meta['coverage']])
     if len(face_class) != len(ind):
         raise ValueError('Coverage differs from geometry')
+    for part in meta['coverage']:
+        owners.extend([len(keys)] * part['triangles'])
+        keys.append(part['key'])
     classes.extend(face_class)
     faces.extend(ind + len(positions))
     positions.extend(points)
@@ -67,6 +74,8 @@ if found != spec['models']:
     raise ValueError('Selection and reviewed model versions differ')
 
 faces = np.array(faces)
+owners = np.array(owners)
+max_seen = np.zeros(len(keys), dtype=int)
 classes = np.array(classes, dtype=np.uint8)
 angle = math.radians(spec['yaw'])
 c, s = math.cos(angle), math.sin(angle)
@@ -86,10 +95,12 @@ def project(center, angle):
     return (tri - center) @ np.array([[1,0,0],[0,-ct,-st],[0,-st,ct]])
 
 
-def paint(projected, width, height, span, x0=0, y0=0, mask=False, card=False):
+def paint(projected, width, height, span, x0=0, y0=0, mask=False, card=False, selected=None, audit=False):
     # The same orthographic projection and depth test own colour and evidence.
     z = np.full((height,width), -np.inf, dtype=np.float32)
     image = np.zeros((height,width,4), dtype=np.uint8)
+    if audit:
+        owner = np.zeros((height,width),dtype=np.int32)
     if card:
         t = np.linspace(0,1,height)[:,None]
         image[:,:,:3] = ((1-t)*[41,73,95]+t*[12,30,46])[:,None,:]
@@ -99,6 +110,8 @@ def paint(projected, width, height, span, x0=0, y0=0, mask=False, card=False):
     low = vertices.min(axis=1)
     high = vertices.max(axis=1)
     visible = (high[:,0]>=0)&(high[:,1]>=0)&(low[:,0]<width)&(low[:,1]<height)
+    if selected is not None:
+        visible &= selected
     for i in np.flatnonzero(visible):
         p, q, r = vertices[i]
         u, v = q-p, r-p
@@ -119,6 +132,12 @@ def paint(projected, width, height, span, x0=0, y0=0, mask=False, card=False):
         target = image[top:bottom,left:right]
         target[used,:3] = classes[i] if mask else palette[i]
         target[used,3] = 255
+        if audit:
+            owner[top:bottom,left:right][used] = 1+owners[i]
+    if audit:
+        core = owner[8:-8,8:-8] if width == 2064 else owner
+        counts = np.bincount(core.ravel(),minlength=len(keys)+1)[1:]
+        np.maximum(max_seen, counts, out=max_seen)
     return image
 
 
@@ -148,5 +167,42 @@ for key, tilt in [('plan',0), ('slope',spec['tilt'])]:
     for y in range(4):
         for x in range(4):
             save(f'{key}-2-{x}-{y}',paint(projection,2064,2064,step*2064/2048,
-                                         step*(x-1.5),step*(y-1.5)))
+                                         step*(x-1.5),step*(y-1.5),audit=True))
+
+if spec.get('sections'):
+    print('Visible in original projections:', np.count_nonzero(max_seen), '/', len(keys))
+    sections=[]
+    for slug, name, include, exclude, yaw, tilt in spec['sections']:
+        if not re.fullmatch('[a-z0-9-]+',slug):
+            raise ValueError('Invalid section id')
+        selected = np.array([bool(re.match(include,k)) and not bool(exclude and re.search(exclude,k))
+                             for k in keys])[owners]
+        # Reproject the SAME registered vertices. No independent recentering of parts.
+        a=math.radians(yaw)
+        c, s = math.cos(a), math.sin(a)
+        points=np.array(positions) @ np.array([[c,-s,0],[s,c,0],[0,0,1]])
+        tri=points[faces]
+        focused=tri[selected].reshape(-1,3)
+        center=(focused.max(axis=0)+focused.min(axis=0))/2
+        projection=project(center,tilt)
+        span=round(float(np.abs(projection[selected,:,:2]).max())*2.24,4)
+        pixels=paint(projection,2048,2048,span,selected=selected,audit=True)
+        evidence=paint(projection,2048,2048,span,selected=selected,mask=True)
+        if not np.any(pixels[:,:,3]) or not np.array_equal(evidence[:,:,3],pixels[:,:,3]):
+            raise ValueError('Section coverage mismatch')
+        save('cut-'+slug,pixels)
+        save('cut-'+slug+'-evidence',evidence)
+        # The display plane passes through the inspected level. The cursor and
+        # search position continue to use the ground point underneath the view.
+        sections.append(dict(id=slug,name=name,cut=True,yaw=yaw,tilt=tilt,side=span,
+                             target=[round(float(v),5) for v in center[:2]]+[0],
+                             height=max(5,round(span*1.39,2))))
+    missing=[k for k,num in zip(keys,max_seen) if num<100]
+    print('Visible across all registered views:', len(keys)-len(missing), '/', len(keys),
+          'smallest maximum:', max_seen.min(), 'pixels')
+    if missing:
+        raise ValueError('Add a clearer view for: '+', '.join(missing))
+    frames=',\n'.join('  '+json.dumps(frame,ensure_ascii=False) for frame in sections)
+    (dst.parent/'sections.js').write_text('// Registered cutaway frames. Generated by bake-region.py.\n'
+                                    +'export const sections = [\n'+frames+'\n];\n',encoding='utf-8',newline='\n')
 print('Verified', len(found), 'models and', len(tri), 'triangles')

@@ -12,11 +12,14 @@ export const state = JSON.parse(readFileSync(join(root, 'scripts/preview-sources
 const assets = resolve(process.env.EARTH_ASSET_DIR ?? join(root, '../earth-assets'));
 const git = (...args) => execFileSync('git', args, { cwd: assets, encoding: 'utf8' }).trim();
 
-export function imageDigest(dir) {
+export function imageDigest(dir, sections = []) {
   const hash = createHash('sha256');
   const names = readdirSync(dir).sort();
-  if (names.length !== 39 || names.some(n => !/^(card|(plan|slope)-(evidence|[01]-0-0|2-[0-3]-[0-3]))\.webp$/.test(n)))
-    throw Error('Expected one thumbnail, two evidence masks and two complete tile pyramids.');
+  const extra = new Set(sections.flatMap(id=>['cut-'+id+'.webp','cut-'+id+'-evidence.webp']));
+  const regular = names.filter(n=>!extra.has(n));
+  if (names.length !== 39 + extra.size || regular.length !== 39 ||
+      regular.some(n => !/^(card|(plan|slope)-(evidence|[01]-0-0|2-[0-3]-[0-3]))\.webp$/.test(n)))
+    throw Error('Check the two projections, thumbnail and all registered section and mask pairs.');
   for (const name of names) {
     hash.update(name);
     hash.update(readFileSync(join(dir, name)));
@@ -51,11 +54,13 @@ function bake(id, input, dest) {
   const output = resolve(dest);
   if (![resolve(root, '.cache'), resolve(root, 'exports')].some(p => output.startsWith(p + sep)))
     throw Error('Render to a fresh directory inside .cache or exports.');
-  execFileSync(process.env.EARTH_PYTHON ?? 'python', ['-X','utf8',join(root,'scripts/bake-region.py'),resolve(input),output], {
-    input: JSON.stringify({ ...site, tree:region.tree, models:region.models }),
+  const sections = region.sections ? JSON.parse(readFileSync(join(root,'scripts',region.sections))) : [];
+  const pixels = join(output,'images');
+  execFileSync(process.env.EARTH_PYTHON ?? 'python', ['-X','utf8',join(root,'scripts/bake-region.py'),resolve(input),pixels], {
+    input: JSON.stringify({ ...site, ...region, sections }),
     stdio: ['pipe','inherit','inherit'],
   });
-  console.log(JSON.stringify({ region:id, revision:region.revision, imagesSha256:imageDigest(output) }));
+  console.log(JSON.stringify({ region:id, revision:region.revision, imagesSha256:imageDigest(pixels,sections.map(row=>row[0])) }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

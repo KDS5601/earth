@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { sites, siteAt, frameFor, siteFocus } from '../docs/globe/sites.js';
+import { sites, siteAt, frameFor, siteFocus, sheetFor } from '../docs/globe/sites.js';
 import { sampleRegions, regionCards, regionRoute, sinchon } from '../docs/globe/regions.js';
 import { places, searchPlaces } from '../docs/globe/places.js';
 import { imageDigest, pending, state } from '../scripts/preview-sync.mjs';
@@ -66,11 +66,37 @@ test('Sinchon stops share a registration and stay on the sheet at maximum zoom',
   assert.equal(siteAt(sinchon,10000).id,'sinchon');
 });
 
+test('overview and registered cutaways stay on the shared Sinchon ground', async () => {
+  assert.equal(regionRoute('#sinchon', sites).stop, null);
+  assert.equal(searchPlaces('신촌')[0].stop, null);
+  assert.equal(regionRoute('#sinchon/galbi', sites).stop.id, 'galbi');
+  const sections=sinchon.stops.filter(s=>s.cut);
+  assert.equal(sections.length,13);
+  for(const stop of sections){
+    const pos=siteFocus(sinchon,null,stop);
+    const sheet=sheetFor(sinchon,stop);
+    const f=frameFor(sheet,pos.lat,pos.lon,true,5,5);
+    assert.equal(f.view,'cut-'+stop.id);
+    assert.ok(f.origin.every(v=>Math.abs(v-.5)<1e-6));
+    assert.equal(siteAt(pos,5,true).id,'sinchon');
+    assert.equal(regionRoute('#sinchon/'+stop.id,sites).stop.id,stop.id);
+    assert.equal(searchPlaces(stop.name)[0].stop.id,stop.id);
+    for(const suffix of ['','-evidence']){
+      const stream=await readFile(new URL('../docs/previews/sinchon/'+f.view+suffix+'.webp',import.meta.url));
+      assert.equal(stream.toString('ascii',8,16),'WEBPVP8X');
+      assert.equal(stream.readUIntLE(24,3)+1,2048);
+      assert.equal(stream.readUIntLE(27,3)+1,2048);
+      assert.equal(stream[20]&0x2c,0);
+    }
+  }
+});
+
 test('published regions match the reviewed sets and carry no image metadata', async () => {
   for (const [id,record] of Object.entries(state.regions)) {
     const site=sites.find(s=>s.id===id);
     assert.equal(site.revision,record.revision);
-    assert.equal(imageDigest(fileURLToPath(new URL('../docs/previews/'+id+'/',import.meta.url))),record.imagesSha256);
+    const cuts=(site.stops??[]).filter(stop=>stop.cut).map(stop=>stop.id);
+    assert.equal(imageDigest(fileURLToPath(new URL('../docs/previews/'+id+'/',import.meta.url)),cuts),record.imagesSha256);
     const card = await readFile(new URL('../docs/previews/'+id+'/card.webp',import.meta.url));
     assert.equal(card.toString('ascii',8,12),'WEBP');
     assert.ok(card.length<1024*1024);

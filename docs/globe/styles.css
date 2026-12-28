@@ -1152,6 +1152,7 @@ button.primary:hover {
   font-weight:650;
 }
 .site-pin:active {transform:translate(-50%,calc(-100% - 9px));}
+.area-pin { font-size: 12px; padding: 4px 8px; }
 .site-pin::after {
   content:'';
   position:absolute;
@@ -1180,6 +1181,7 @@ button.primary:hover {
 }
 #site-tools strong {padding:0 11px;font-size:13px;}
 #site-stop {
+  max-width: 150px;
   color: var(--mint);
   font: inherit;
   font-weight: 600;

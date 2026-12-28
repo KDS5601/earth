@@ -1,0 +1,15 @@
+[
+  ["m04","명물길 4","m04-","",-138,67],
+  ["m24","명물길 24·26","m(24|26)-","",-115,70],
+  ["front","준성빌딩 정면","a32-","4f|cab-",-137,69],
+  ["entry","1층 현관","a32-(entry|directory|lightbox|foyer|lift|stair|rail|tactile|door)","",-131,61],
+  ["lift","승강기 내부","a32-cab-","",-142,65],
+  ["lift-buttons","승강기 조작부","a32-cab-","",65,70],
+  ["lift-top","승강기 천장","a32-cab-","",-106,104],
+  ["stairs","4층 계단실","a32-4f-(stair|lift|landing|entry)","stair-walls|locker",-159,50],
+  ["landing","4층 승강장","a32-4f-(entry|landing|lift)","landing-locker",-176,65],
+  ["lobby","4층 로비","a32-4f-(back|window|aisle|reception|arrow|entry|brick|wood)","",170,70],
+  ["range","4층 양궁 사로","a32-4f-(lane|target|monitor|wood)","ceiling|soffit",-134,60],
+  ["practice","4층 연습장","a32-4f-practice","ceiling|-ac$",-128,60],
+  ["practice-top","연습장 출입구·천장","a32-4f-practice","turf|walkway",35,130]
+]

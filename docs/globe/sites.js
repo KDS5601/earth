@@ -1,6 +1,6 @@
 import { WGS84 } from './geo.js?v=surface1';
 import { park } from './park.js?v=ship2';
-import { sinchon } from './regions.js?v=regions1';
+import { sinchon } from './regions.js?v=regions2';
 
 // Orthographic tile sheets. Offsets are metres in each site's own XY frame.
 // A local site contributes pixels only where its alpha channel has coverage.
@@ -45,7 +45,14 @@ export function frameFor(site,lat,lon,sloped,groundWidth,groundHeight) {
   const halfX=Math.abs(dx[0])+Math.abs(dy[0]), halfY=Math.abs(dx[1])+Math.abs(dy[1]);
   const extent=[origin[0]-halfX,origin[1]-halfY,origin[0]+halfX,origin[1]+halfY];
   if (extent[0]>=1 || extent[1]>=1 || extent[2]<=0 || extent[3]<=0) return null;
-  return {site,origin,dx,dy,extent,view:sloped?'slope':'plan'};
+  return {site,origin,dx,dy,extent,view:site.cut ? 'cut-'+site.cut : sloped?'slope':'plan'};
+}
+
+// A cutaway is a projection of the same registered area, in its own camera frame.
+export function sheetFor(site, stop) {
+  if (!stop?.cut || !site?.stops?.includes(stop)) return site;
+  const { yaw, tilt, side, target } = stop;
+  return { ...site, yaw, tilt, side, target, cut: stop.id };
 }
 export function terrainTiles(lat,lon,width,height,columns) {
   const step=360/columns, u=(wrap(lon)+180)/step, v=(90-lat)/step;
@@ -62,7 +69,8 @@ export function terrainTiles(lat,lon,width,height,columns) {
 
 // Inverse of the site's local tangent-frame offset, used to frame the plaza.
 export function siteFocus(site, fitView, stop = site.stops?.[0], view = 'slope') {
-  const target = fitView ? site.target : stop?.target;
+  if (!fitView) site = sheetFor(site, stop);
+  const target = fitView === 'slope' && site.overview ? site.overview.target : fitView ? site.target : stop?.target;
   const [x,y]= target ? [target[0],target[1]+((fitView || view)==='slope'?target[2]*Math.tan(site.tilt*rad):0)] : (site.focus || [0,0]);
   const a=site.yaw*rad;
   const [east,north]=offset(site,site.lat+1,site.lon+1);

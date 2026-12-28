@@ -1,3 +1,5 @@
+import { sections } from './sections.js?v=cuts1';
+
 // Approved public frame and camera targets for the integrated Sinchon preview.
 export const sinchon = {
   id: 'sinchon', name: '신촌 명물길', lat: 37.5575, lon: 126.93755,
@@ -5,16 +7,18 @@ export const sinchon = {
   aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: 'd35fc91725e1d4d13980f5f423b4a3c495c37486',
   evidence: true, osm: true, yaw: 25, side: 240, target: [-4, 3, 0], tilt: 58,
   approachHeight: 42, fitHeights: { plan: 300, slope: 300 },
+  overview: { target: [-4, 22.8, 0], span: [256, 141] },
   // Public search references are independent of the framing of each view.
   stops: [
-    { id: 'galbi', name: '형제갈비', english: 'Hyeongje Galbi', lat: 37.557862, lon: 126.937343,
+    { id: 'galbi', pin: true, name: '형제갈비', english: 'Hyeongje Galbi', lat: 37.557862, lon: 126.937343,
       aliases: ['신촌 형제갈비', '명물1길', '명물길 2'], target: [0.7, 28.8, 12.8], height: 42 },
-    { id: 'uplex', name: '신촌 유플렉스', english: 'Sinchon U-PLEX', lat: 37.55675, lon: 126.9366132,
+    { id: 'uplex', pin: true, name: '신촌 유플렉스', english: 'Sinchon U-PLEX', lat: 37.55675, lon: 126.9366132,
       aliases: ['유플렉스', '현대백화점 신촌점', 'Uplex', '신촌 전광판'], target: [-110, -38, 21], height: 54 },
     { id: 'shops', name: '명물길 23·27', english: 'Myeongmul shops', lat: 37.558173, lon: 126.938047,
       aliases: ['명물길 23', '명물길 27', '신촌 상가'], target: [69.7, 47.5, 12.8], height: 46 },
-    { id: 'junseong', name: '준성빌딩', english: 'Junseong Building',
+    { id: 'junseong', pin: true, name: '준성빌딩', english: 'Junseong Building',
       aliases: ['명물길 32', '신촌 양궁카페', '준성빌딩 공용부'], target: [98, 26, 13.7], height: 31 },
+    ...sections,
   ],
 };
 
@@ -35,7 +39,7 @@ export function regionRoute(hash, sites) {
   if (extra.length) return null;
   const site = sites.find(s => s.id === region);
   if (!site) return null;
-  if (key === undefined) return { site, stop: site.stops?.[0] };
+  if (key === undefined) return { site, stop: site.overview ? null : site.stops?.[0] };
   const stop = site.stops?.find(s => s.id === key);
   return stop ? { site, stop } : null;
 }
