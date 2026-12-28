@@ -11,8 +11,8 @@
     <link rel="describedby" href="./llms.txt" type="text/plain" title="Earth · AI 안내" />
     <link rel="service-desc" href="https://earth-contributions.vivaciousaccordion32.chatgpt.site/openapi.json" type="application/json" title="Earth · 기여 접수" />
     <link rel="service-desc" href="https://raw.githubusercontent.com/KDS5601/earth-assets/main/openapi.json" type="application/json" title="Earth Assets · 공개 조회 API" />
-    <link rel="stylesheet" href="./guide.css?v=6" />
-    <script src="./guide.js?v=5" defer></script>
+    <link rel="stylesheet" href="./guide.css?v=7" />
+    <script src="./guide.js?v=6" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -48,7 +48,7 @@
         <div class="sections">
           <a href="#explore">지도 사용법</a>
           <a href="#ai">AI 활용법</a>
-          <a href="#contribute">기여 방법</a>
+          <a href="#contribute">사진 기여</a>
           <a href="#resources">연결 자료</a>
         </div>
         <a class="return" href="./">지구 탐색 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -63,7 +63,7 @@
           <p>Earth는 지구 전체를 하나의 3D 모델로 만드는 프로젝트입니다. 가벼운 미리보기로 지구를 둘러보세요. 만들고 싶은 장면을 설명하면 AI가 그 장면에 필요한 지형과 도로, 건물을 골라 렌더링합니다.</p>
           <div class="actions">
             <a class="primary" href="./">지구 전체 보기 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-            <a href="#request">AI에 요청하기 <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a href="#contribute">사진으로 기여하기 <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>
         <figure>
@@ -131,8 +131,8 @@
           </aside>
         </div>
         <div class="request" id="request">
-          <h3>AI에 보낼 요청</h3>
-          <p>Codex, Claude Code, Antigravity 등에서 아래 요청을 복사해 장소와 장면을 바꿔 보세요. 렌더링에는 Earth Assets의 로컬 API와 렌더링 도구가 필요합니다.</p>
+          <h3>AI에 보낼 영문 상세 요청문</h3>
+          <p>Codex, Claude Code, Antigravity 등에서 사용할 수 있습니다. 사진으로 기여할 때는 <a href="#contribute">짧은 한국어 요청문</a>도 쓸 수 있습니다. 렌더링에는 Earth Assets의 로컬 API와 렌더링 도구가 필요합니다.</p>
           <div id="choices" role="group" aria-label="요청 예시 선택" hidden>
             <button type="button" aria-pressed="true" aria-controls="render">렌더링</button>
             <button type="button" aria-pressed="false" aria-controls="lookup">모델 찾기</button>
@@ -171,25 +171,35 @@
       </section>
 
       <section id="contribute" aria-labelledby="contribute-title">
-        <h2 id="contribute-title">사진은 기기에 두고 AI로 기여하세요</h2>
-        <p>로그인 없이 참여할 수 있습니다. 직접 촬영한 사진과 요청을 AI에 전달하면 AI가 기기에서 사진을 분석하고 공개할 수 있는 형상과 관측 근거만 제출합니다.</p>
-        <div class="quick-copy">
-          <button class="primary" type="button" id="copy-photo" hidden><svg aria-hidden="true"><use href="#copy"/></svg>사진 기여 요청 복사</button>
-          <a href="#request" id="show-photo">요청문 보기</a>
-          <span id="photo-status" role="status"></span>
+        <div class="photo-intro">
+          <p class="eyebrow">사진으로 기여하기</p>
+          <h2 id="contribute-title">사진과 함께 AI에 이렇게 요청하세요</h2>
+          <p>평소 쓰는 AI 대화창에 <strong>직접 찍은 사진을 첨부하고 아래 요청문을 붙여넣어 보내세요.</strong> 장소 이름이나 실제로 잰 길이를 알고 계시면 함께 적어 주세요.</p>
+          <div class="photo-example">
+            <blockquote id="photo-prompt">
+              <p>이 사진에서 확인되는 건물·도로·지형을 Earth에 기여해 주세요. 아래 안내에 따라 원본 사진과 개인정보는 빼고 검증한 뒤 제출해 주세요. 장소나 공개 권한이 불분명하면 먼저 물어봐 주세요.</p>
+              <a href="./llms.txt">https://kds5601.github.io/<wbr>earth/llms.txt</a>
+            </blockquote>
+            <div class="quick-copy">
+              <button class="primary" type="button" id="copy-photo" aria-controls="photo-prompt" hidden><svg aria-hidden="true"><use href="#copy"/></svg>요청문과 링크 복사</button>
+              <a href="#request" id="show-photo" hidden>영문 상세 요청문 보기</a>
+            </div>
+            <p id="photo-status" role="status"></p>
+          </div>
+          <p class="note">Earth는 로그인 없이 기여를 받습니다. 복사만으로는 제출되지 않습니다. 실제 접수에는 링크를 읽고 외부 API를 호출할 수 있는 AI가 필요합니다.</p>
         </div>
         <ol class="steps">
           <li>
-            <h3>AI가 위치를 확인합니다</h3>
-            <p>기존 지형과 건물을 확인하고 보이는 면과 실제로 잰 치수를 구분합니다. <a href="#photo-rights">사진 사용 기준</a>에 따라 가려진 부분은 비워 둡니다.</p>
+            <h3>사진을 고르세요</h3>
+            <p>같은 장소를 여러 각도에서 찍은 사진이 있으면 함께 첨부해 주세요. <a href="#photo-rights">사진 사용 기준</a>에 따라 집 안 등 사생활 공간은 제외합니다.</p>
           </li>
           <li>
-            <h3>AI가 지형과 함께 제출합니다</h3>
-            <p>AI가 근거가 있는 지형 정보와 건물·도로 자료를 함께 제출합니다. 기여 ID로 접수량과 반영량을 확인할 수 있습니다. 제출 원문은 다시 조회할 수 없으니 작업 파일은 기기에 보관해 주세요.</p>
+            <h3>AI에 요청문을 보내세요</h3>
+            <p>AI가 안내 링크를 읽고 기존 지형과 사진을 비교합니다. Earth에는 원본 사진을 보내지 않고 확인된 형상과 관측 근거만 제출합니다.</p>
           </li>
           <li>
-            <h3>기존 지구와 합쳐 검증합니다</h3>
-            <p>관리자가 요청할 때만 기여안을 검토합니다. 주변 지형과의 연결, 기존 관측 기록과 공개 권한을 확인합니다. 접수만으로 자동 병합되지 않습니다.</p>
+            <h3>접수 여부를 확인하세요</h3>
+            <p>AI가 기여 ID로 접수량과 반영량을 확인할 수 있습니다. 제출 원문은 다시 조회할 수 없습니다. 관리자가 요청할 때만 검토하며 접수만으로 자동 병합되지 않습니다.</p>
           </li>
         </ol>
       </section>

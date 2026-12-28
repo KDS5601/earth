@@ -79,6 +79,47 @@ test('the default request renders locally and changing tabs keeps submission opt
   assert.match(instructions, /missingLayers/);
 });
 
+test('the explorer links to the Korean request, which copies only its text and agent link', async () => {
+  for (const location of ['nav', 'footer']) {
+    const section = home.match(new RegExp('<'+location+'[^>]*>([\\s\\S]*?)</'+location+'>'))[1];
+    assert.match(section, /href="\.\/guide\.html#contribute"[^>]*>[\s\S]*?사진 기여/);
+  }
+  const example = guide.match(/<blockquote id="photo-prompt">([\s\S]*?)<\/blockquote>/)[1];
+  const lines = [...example.matchAll(/<(?:p|a)\b[^>]*>(.*?)<\/(?:p|a)>/g)]
+    .map(([, text]) => text.replace('<wbr>', ''));
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /건물·도로·지형.*Earth.*원본 사진과 개인정보.*제출/);
+  assert.equal(lines[1], 'https://kds5601.github.io/earth/llms.txt');
+  assert.match(guide, /직접 찍은 사진을 첨부하고.*붙여넣어 보내세요/);
+  assert.match(guide, /복사만으로는 제출되지 않습니다/);
+  assert.match(guide, /외부 API를 호출할 수 있는 AI/);
+
+  const elements = new Map();
+  function getElementById(id) {
+    if (!elements.has(id)) elements.set(id, {
+      addEventListener(type, handler) { this[type] = handler; },
+      querySelectorAll() { return []; },
+    });
+    return elements.get(id);
+  }
+  const exampleBox = getElementById('photo-prompt');
+  exampleBox.querySelectorAll = () => lines.map(textContent => ({ textContent }));
+  let copied, selected;
+  const clipboard = { writeText: async value => { copied = value; } };
+  const selection = { selectAllChildren(source) { selected = source; } };
+  exampleBox.scrollIntoView = () => {};
+  runInNewContext(script, {
+    document: { getElementById }, navigator: { clipboard }, window: { getSelection: () => selection },
+  });
+  await getElementById('copy-photo').click();
+  assert.equal(copied, lines.join('\n\n'));
+  assert.match(getElementById('photo-status').textContent, /붙여넣어/);
+  clipboard.writeText = async () => { throw Error('Unavailable'); };
+  await getElementById('copy-photo').click();
+  assert.equal(selected, exampleBox);
+  assert.match(getElementById('photo-status').textContent, /직접 복사/);
+});
+
 test('photo instructions separate contributor policy from the requested work', () => {
   const policy = guide.match(/<aside id="photo-rights"[^>]*>([\s\S]*?)<\/aside>/)[1];
   assert.match(policy, /직접 촬영한 사진/);

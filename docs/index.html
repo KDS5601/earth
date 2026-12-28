@@ -12,7 +12,7 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="help" href="./guide.html" />
     <link rel="describedby" type="text/plain" href="./llms.txt" title="Earth · AI 안내" />
-    <link rel="stylesheet" href="./globe/styles.css?v=regions2" />
+    <link rel="stylesheet" href="./globe/styles.css?v=photo1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
@@ -43,8 +43,9 @@
         <circle cx="12" cy="12" r="9.3" />
         <path d="M9.5 9a2.6 2.6 0 1 1 4.1 2.2c-1.2.8-1.6 1.3-1.6 2.4M12 17h.01" />
       </symbol>
-      <symbol id="book" viewBox="0 0 24 24">
-        <path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14" />
+      <symbol id="camera" viewBox="0 0 24 24">
+        <path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" />
+        <circle cx="12" cy="13" r="4" />
       </symbol>
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
       <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
@@ -113,8 +114,8 @@
         </div>
       </div>
       <nav aria-label="탐색 도구">
-        <a class="guide-link glass" href="./guide.html">
-          <svg aria-hidden="true"><use href="#book" /></svg>소개 · AI 활용
+        <a class="guide-link glass" href="./guide.html#contribute" title="사진 기여 방법과 AI 요청문">
+          <svg aria-hidden="true"><use href="#camera" /></svg>사진 기여
         </a>
         <button
           id="measure"
@@ -241,6 +242,7 @@
       </div>
       <div id="credits">
         <a class="guide-link" href="./guide.html">소개 · AI 활용</a>
+        <a class="photo-link" href="./guide.html#contribute">사진 기여</a>
         <a href="https://doi.org/10.25921/fd45-gt74" target="_blank" rel="noopener noreferrer"
           >NOAA ETOPO 2022</a
         >
@@ -254,6 +256,8 @@
         </button>
       </div>
       <a href="./guide.html">프로젝트 소개와 AI 활용법 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+      <h3>사진으로 기여하기</h3>
+      <p>사용하시는 AI에 직접 찍은 사진을 첨부하고 <a href="./guide.html#contribute">기여 요청문</a>을 복사해 함께 보내세요.</p>
       <dl>
         <dt>회전 · 이동</dt>
         <dd>드래그</dd>

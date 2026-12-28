@@ -1406,7 +1406,7 @@ nav .guide-link {
 nav .guide-link svg {
   color: var(--mint);
 }
-#credits .guide-link {
+#credits .photo-link {
   display: none;
 }
 @media (min-width: 971px) and (max-width: 1080px) {
@@ -1418,7 +1418,8 @@ nav .guide-link svg {
 }
 @media (max-width: 900px) {
   nav .guide-link { display: none; }
-  #credits .guide-link {
+  #credits .guide-link { display: none; }
+  #credits .photo-link {
     display: inline-flex;
     align-items: center;
     min-height: 32px;

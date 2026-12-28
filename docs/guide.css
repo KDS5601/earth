@@ -238,14 +238,31 @@ li::before {
 #copy-status { font-size: 13px; color: var(--mint); }
 .request .handoff { margin-top: 16px; font-size: 14px; }
 .handoff a { display: inline-block; }
-#contribute > p { margin-top: 16px; }
+#contribute {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  align-items: center;
+  gap: 7%;
+}
+#contribute h2 { margin: 12px 0 16px; }
 #contribute strong { color: var(--text); }
-#contribute .steps { gap: 4%; }
-#contribute li { padding-left: 35px; margin: 0; }
-#contribute .note { margin-top: 30px; }
+#contribute .steps { grid-template-columns: 1fr; gap: 26px; margin: 0; }
+#contribute li { padding-left: 38px; margin: 0; }
+#contribute .note { margin-top: 14px; }
+.photo-example {
+  margin-top: 22px;
+  border: 1px solid #305251;
+  border-radius: 16px;
+  background: #0d2029;
+  padding: clamp(18px, 2.2vw, 26px);
+}
+#photo-prompt { margin: 0; user-select: text; }
+#photo-prompt p { color: var(--text); }
+#photo-prompt a { display: inline-block; margin-top: 10px; font: 14px/1.5 Consolas, monospace; }
 .quick-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-top: 20px; font-size: 14px; }
 .quick-copy button { padding: 11px 16px; }
-#photo-status { color: var(--mint); }
+#photo-status { color: var(--mint); font-size: 14px; }
+#photo-status:not(:empty) { margin-top: 12px; }
 #resources > p { margin-top: 16px; max-width: 48em; }
 .links { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6%; margin-block: 30px; }
 .links a {
@@ -275,6 +292,7 @@ footer { justify-content: space-between; padding: 26px 0 40px; }
   .sections { order: 3; width: 100%; justify-content: space-between; gap: 12px; }
   .sections a { padding: 9px 0 13px; }
   .intro, #ai, .steps, .links { grid-template-columns: 1fr; gap: 0; }
+  #contribute { grid-template-columns: 1fr; gap: 34px; }
   #contribute .steps { gap: 24px; }
   .intro, #ai { row-gap: 33px; }
   h1 { font-size: clamp(31px, 7.9vw, 44px); }
@@ -286,6 +304,8 @@ footer { justify-content: space-between; padding: 26px 0 40px; }
   .links code { font-size: 12px; }
 }
 @media (max-width: 480px) {
+  .quick-copy { flex-direction: column; }
+  .quick-copy button { width: 100%; justify-content: center; }
   figcaption { padding-inline: 11px; font-size: 12px; }
   #evidence { gap: 6px; font-size: 12px; }
   .legend { gap: 8px; font-size: 10px; top: 5px; }

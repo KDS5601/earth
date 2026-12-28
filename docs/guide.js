@@ -3,9 +3,11 @@ const byId = (id) => document.getElementById(id);
 const choices = byId('choices');
 const copy = byId('copy-request');
 const quickCopy = byId('copy-photo');
+const showPhoto = byId('show-photo');
+const photoPrompt = byId('photo-prompt');
 const status = byId('copy-status');
 const promptBox = byId('prompt');
-choices.hidden = copy.hidden = quickCopy.hidden = false;
+choices.hidden = copy.hidden = quickCopy.hidden = showPhoto.hidden = false;
 
 function selectPrompt(id) {
   for (const option of choices.querySelectorAll('button')) {
@@ -20,25 +22,25 @@ for (const option of choices.querySelectorAll('button')) {
   option.addEventListener('click', () => selectPrompt(option.getAttribute('aria-controls')));
 }
 
-async function copyPrompt(output) {
-  const visible = promptBox.querySelectorAll('div:not([hidden]) > :is(p, a)');
+async function copyPrompt(source, output) {
+  const short = source === photoPrompt;
+  const visible = source.querySelectorAll(short ? 'p, a' : 'div:not([hidden]) > :is(p, a)');
   const request = Array.from(visible, (part) => part.textContent.trim()).join('\n\n');
   try {
     await navigator.clipboard.writeText(request);
-    output.textContent = '영문 요청과 자료 주소를 복사했습니다.';
+    output.textContent = short
+      ? '복사했습니다. AI 대화창에 사진을 첨부한 뒤 붙여넣어 보내세요.'
+      : '영문 요청과 자료 주소를 복사했습니다.';
   } catch {
-    promptBox.scrollIntoView({ block: 'start' });
+    source.scrollIntoView({ block: 'center' });
     const selection = window.getSelection();
-    selection.selectAllChildren(promptBox);
-    status.textContent = '선택된 요청과 주소를 직접 복사해 주세요.';
+    selection?.selectAllChildren(source);
+    output.textContent = '요청문과 링크를 직접 복사해 주세요.';
   }
 }
-copy.addEventListener('click', () => copyPrompt(status));
-byId('show-photo').addEventListener('click', () => selectPrompt('photo'));
-quickCopy.addEventListener('click', () => {
-  selectPrompt('photo');
-  copyPrompt(byId('photo-status'));
-});
+copy.addEventListener('click', () => copyPrompt(promptBox, status));
+showPhoto.addEventListener('click', () => selectPrompt('photo'));
+quickCopy.addEventListener('click', () => copyPrompt(photoPrompt, byId('photo-status')));
 
 // Use the same source classes and thresholds as the globe (globe/surface.js).
 // Sample each class before scaling, since averaging adjacent labels invents evidence.
