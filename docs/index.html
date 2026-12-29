@@ -12,14 +12,14 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="help" href="./guide.html" />
     <link rel="describedby" type="text/plain" href="./llms.txt" title="Earth · AI 안내" />
-    <link rel="stylesheet" href="./globe/styles.css?v=photo1" />
+    <link rel="stylesheet" href="./globe/styles.css?v=orbit1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js?v=regions3"></script>
+    <script type="module" src="./globe/app.js?v=orbit1"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,6 +77,13 @@
         <path d="M7.5 10.5h6m-3-3v6" />
       </symbol>
       <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.8 8M4 4v6h6" /></symbol>
+      <symbol id="orbit" viewBox="0 0 24 24">
+        <path d="M5 10a7 7 0 0 1 14 0M5.8 16.5a7 7 0 0 0 12.4 0" />
+        <path d="M19 10c2 .6 3 1.3 3 2.3 0 2-4.5 3.7-10 3.7S2 14.3 2 12.3c0-.9 1.2-1.8 3-2.3m10 3.3 3.5 2.1-2.3 3.1" />
+      </symbol>
+      <symbol id="pan" viewBox="0 0 24 24">
+        <path d="M12 2v20M2 12h20M9 5l3-3 3 3m0 14-3 3-3-3M5 9l-3 3 3 3m14 0 3-3-3-3" />
+      </symbol>
     </svg>
     <main id="world-view" aria-label="실제 크기의 3D 지구">
       <canvas id="stars" aria-hidden="true"></canvas>
@@ -179,6 +186,19 @@
       <label class="toggle">위경도 격자<input type="checkbox" id="grid" role="switch" /></label>
     </section>
     <aside class="controls" aria-label="카메라 조작">
+      <button type="button" class="glass icon" id="north" title="북쪽을 위로 (N)" aria-label="북쪽을 위로" hidden>
+        <span id="needle" aria-hidden="true">N<svg viewBox="0 0 16 24">
+          <path fill="#ff827d" d="M8 0 15 12H1Z" /><path fill="#e7f0ff" d="M8 24 1 12H15Z" />
+        </svg></span>
+      </button>
+      <div id="drag-modes" class="glass" role="group" aria-label="지구본 드래그 동작">
+        <button type="button" id="rotate-globe" aria-pressed="true" title="드래그로 지구본 회전">
+          <svg aria-hidden="true"><use href="#orbit" /></svg>회전
+        </button>
+        <button type="button" id="pan-globe" aria-pressed="false" title="드래그로 지구본 이동 (Shift + 드래그)">
+          <svg aria-hidden="true"><use href="#pan" /></svg>이동
+        </button>
+      </div>
       <button
         type="button"
         class="glass icon"
@@ -230,14 +250,14 @@
     <footer>
       <div class="hud">
         <span class="datum" title="WGS84 기준 타원체 · 미터 단위"><i></i> WGS84 <b>1:1</b></span>
-        <span id="coords-wrap" title="커서 또는 화면 중심의 좌표"
+        <span id="coords-wrap" title="커서 또는 지구본 중심의 좌표"
           ><svg><use href="#cross" /></svg><span id="coords">—</span></span
         >
         <span title="기준 타원체 위의 카메라 높이"
           ><svg><use href="#mountain" /></svg>고도 <span id="altitude">—</span></span
         >
       </div>
-      <div id="scale" title="화면 중심 기준 축척">
+      <div id="scale" title="지구본 중심 기준 축척">
         <span id="scale-text"></span><i id="bar"></i>
       </div>
       <div id="credits">
@@ -259,8 +279,14 @@
       <h3>사진으로 기여하기</h3>
       <p>사진과 <a href="./guide.html#contribute">기여 요청문</a>을 AI에 보내세요. 넓은 풍경도 GitHub 로그인 없이 기여할 수 있습니다.</p>
       <dl>
-        <dt>회전 · 이동</dt>
-        <dd>드래그</dd>
+        <dt>지구본 회전</dt>
+        <dd>한 손가락 또는 마우스로 드래그</dd>
+        <dt>지구본 이동</dt>
+        <dd>이동을 선택하거나 오른쪽 버튼으로 드래그 · 두 손가락으로 밀기</dd>
+        <dt>방향 조절</dt>
+        <dd>두 손가락으로 돌리기 또는 Q / E · 북쪽 정렬 N</dd>
+        <dt>키보드</dt>
+        <dd>방향키로 조작 · Shift와 함께 드래그하면 이동</dd>
         <dt>확대 · 축소</dt>
         <dd>휠, 두 손가락으로 확대, + / −</dd>
         <dt>지역 탐색</dt>

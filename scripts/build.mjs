@@ -15,6 +15,7 @@ export async function build() {
     'llms.txt',
     'globe/app.js',
     'globe/engine.js',
+    'globe/navigation.js',
     'globe/sites.js',
     'globe/surface.js',
     'globe/geo.js',

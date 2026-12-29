@@ -1,6 +1,6 @@
 import { sites, siteAt, siteFocus } from './sites.js?v=regions3';
 import { regionCards, regionRoute, sampleRegions } from './regions.js?v=regions3';
-import { createGlobe, lowLimit } from './engine.js?v=regions3';
+import { createGlobe, lowLimit } from './engine.js?v=orbit1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -427,7 +427,8 @@ function point(p, letter) {
 }
 function scaleBar() {
   const space = w < 600 ? 72 : 110;
-  const at = (delta) => earth.pick(w / 2 + delta, h / 2);
+  const { x, y } = earth.screenCenter();
+  const at = (delta) => earth.pick(x + delta, y);
   const a = at(-space / 2),
     b = at(space / 2);
   if (!a || !b) {
@@ -470,9 +471,18 @@ function paint() {
   scaleBar();
 
   document.body.classList.toggle('zoomed', earth.height() < 8500000);
+  hide('drag-modes', !earth.globeVisible());
+  const heading = earth.heading();
+  hide('north', Math.abs(heading) < 0.1);
+  $('needle').style.transform = 'rotate(' + heading + 'deg)';
   $('altitude').textContent = distanceLabel(earth.height());
   $('zoom-in').disabled = earth.height() <= lowLimit;
   $('zoom-out').disabled = earth.height() > 79990000;
+}
+function selectDragMode(mode) {
+  earth.setDragMode(mode);
+  $('rotate-globe').setAttribute('aria-pressed', String(mode === 'rotate'));
+  $('pan-globe').setAttribute('aria-pressed', String(mode === 'pan'));
 }
 function resetView() {
   closeLayers();
@@ -480,6 +490,7 @@ function resetView() {
   if (!measuring) showPoint(null);
   clearSceneHash();
   selectedStop = null;
+  selectDragMode('rotate');
   earth.home();
 }
 function toggleEvidence(enabled) {
@@ -550,6 +561,9 @@ function bindControls() {
     }
   };
   $('close-scenes').onclick = () => $('scenes').close();
+  $('rotate-globe').onclick = () => selectDragMode('rotate');
+  $('pan-globe').onclick = () => selectDragMode('pan');
+  $('north').onclick = () => earth.turn(0);
   $('home').onclick = resetView;
   $('zoom-in').onclick = () => earth.zoom(0.48);
   $('zoom-out').onclick = () => earth.zoom(2.05);
@@ -639,12 +653,19 @@ function bindControls() {
       e.metaKey ||
       e.ctrlKey ||
       e.altKey ||
-      e.target === ans ||
+      e.target.closest?.('input, textarea, select, [contenteditable]') ||
       e.isComposing
     )
       return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') {
+    const arrow = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
+    if (arrow) {
+      e.preventDefault();
+      const step = Math.min(36, Math.min(w, h) * 0.05);
+      earth.nudge(arrow[0] * step, arrow[1] * step, e.shiftKey);
+    } else if (k === 'n') earth.turn(0);
+    else if (k === 'q' || k === 'e') earth.turn(k === 'q' ? -10 : 10);
+    else if (k === 'escape') {
       if (!$('layers-panel').hidden) closeLayers();
       else if (!search.hidden) closeSearch();
       else if (measuring) toggleMeasure(false);

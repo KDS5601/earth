@@ -1,24 +1,11 @@
 import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=regions3';
 import { tileShader, createPages } from './surface.js?v=regions3';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
+import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=orbit1';
 
-const rad = Math.PI / 180,
-  radius = WGS84.a,
-  k = (radius / WGS84.b) ** 2;
+const rad = Math.PI / 180, radius = WGS84.a;
 
 export const lowLimit = MIN_HEIGHT;
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (lat, lon) => [
-  Math.cos(lat * rad) * Math.cos(lon * rad),
-  Math.sin(lat * rad),
-  -Math.cos(lat * rad) * Math.sin(lon * rad),
-];
-function position(p) {
-  const d = unit(p.lat, p.lon),
-    r = 1 / Math.sqrt(1 - (1 - 1 / k) * d[1] * d[1]);
-  return [d[0] * r, (d[1] * r) / k, d[2] * r];
-}
-
 // One ellipsoid pass samples overview, relief pages and site renders. No original
 // vertices, elevation buffers, model definitions or export endpoints are used.
 const vs = `#version 300 es
@@ -32,7 +19,7 @@ const fs = `#version 300 es
 precision highp float;
 in vec2 st;
 uniform vec3 eye, normal, east, north;
-uniform vec2 span;
+uniform vec2 span, screenCenter;
 uniform sampler2D planet, detail;
 uniform float rimStrength, gray;
 ${tileShader}
@@ -40,7 +27,8 @@ out vec4 color;
 const float PI=3.141592653589793;
 const vec3 K=vec3(1.0,1.006739497,1.0);
 void main(){
-  vec3 d=normal*-1.0+east*st.x*span.x+north*st.y*span.y;
+  vec2 screen=st-screenCenter;
+  vec3 d=normal*-1.0+east*screen.x*span.x+north*screen.y*span.y;
   float a=dot(d*K,d),b=dot(eye*K,d),c=dot(eye*K,eye)-1.;
   float det=b*b-a*c;
   if(det<0.)discard;
@@ -60,7 +48,7 @@ void main(){
   vec2 globalUV=vec2(fract((coord.x+180.)/360.),(90.-coord.y)/180.);
   albedo=relief(albedo,globalUV,8.,0,level1);
   albedo=relief(albedo,globalUV,24.,4,level2);
-  albedo=localSurface(albedo,st);
+  albedo=localSurface(albedo,screen);
   vec3 view=normalize(-d);
   float rim=pow(1.-clamp(dot(view,n),0.,1.),2.35);
   float light=dot(n,normalize(normal*.64+north*.45-east*.48));
@@ -111,13 +99,14 @@ async function previewRenderer(canvas, redraw) {
     }),
   );
   const applyPages = createPages(gl, u, redraw);
-  return (eye, normal, east, north, sx, sy, rim, gray, state) => {
+  return ({eye, normal, east, north}, sx, sy, rim, gray, offset, state) => {
     applyPages(state);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT);
     for (const [key, value] of Object.entries({ eye, normal, east, north }))
       gl.uniform3fv(u(key), value);
     gl.uniform2f(u('span'), sx, sy);
+    gl.uniform2f(u('screenCenter'), offset.x, offset.y);
     gl.uniform1f(u('rimStrength'), rim);
     gl.uniform1f(u('gray'), gray ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -139,10 +128,10 @@ export async function createGlobe({ paint, onClick, onMove }) {
     raf = 0,
     width = 1,
     height = 1;
-  let east,
-    north,
-    eye,
-    normal,
+  let camera,
+    roll = 0,
+    shift = {x:0, y:0},
+    dragMode = 'rotate',
     focal,
     fovy,
     gray = false,
@@ -158,6 +147,15 @@ export async function createGlobe({ paint, onClick, onMove }) {
   function redraw() {
     if (!raf) raf = requestAnimationFrame(render);
   }
+  const globeVisible = () => h > 3100000;
+  const heading = () => roll * clamp((h-10000)/400000,0,1);
+  const angle = () => angled && activeSheet ? activeSheet.yaw : heading();
+  function updateCamera() {
+    shift = screenOffset(shift.x,shift.y,width,height,h);
+    if (h <= 10000) roll = 0;
+    camera = cameraFrame({lat,lon,h,roll:angle(),vertical,focal,
+      x:width/2+shift.x, y:height/2+shift.y});
+  }
   function render(time) {
     raf = 0;
     if (flight) {
@@ -168,6 +166,10 @@ export async function createGlobe({ paint, onClick, onMove }) {
       // Finish the geographic travel before diving through local scales.
       const pan = b.h < 1000 && a.h > 10000 ? 1 - (1-s)**4 : s;
       lat = a.lat + (b.lat - a.lat) * pan;
+      if (!flight.keepFrame) {
+        shift = {x:a.x*(1-s),y:a.y*(1-s)};
+        roll = a.roll*(1-s);
+      }
       lon = wrap(a.lon + wrap(b.lon - a.lon) * pan);
       h =
         Math.exp(Math.log(a.h) * (1 - s) + Math.log(b.h) * s) + flight.lift * Math.sin(s * Math.PI);
@@ -176,9 +178,6 @@ export async function createGlobe({ paint, onClick, onMove }) {
         h = b.h;
       } else redraw();
     }
-    normal = unit(lat, lon);
-    east = unit(0, lon + 90);
-    north = unit(lat + 90, lon);
     const groundWidth = h * width / focal;
     const groundHeight = h * height / focal;
     const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight),true) : null;
@@ -189,23 +188,22 @@ export async function createGlobe({ paint, onClick, onMove }) {
     activeSheet = frame?.site || null;
     activeSite = frame ? site : null;
     vertical = angled ? 1 / Math.cos(sheet.tilt * rad) : 1;
-    if (angled) {
-      const a = sheet.yaw * rad, c = Math.cos(a), s = Math.sin(a);
-      const e = east;
-      east = e.map((v,i)=>c*v+s*north[i]);
-      north = north.map((v,i)=>c*v-s*e[i]);
-    }
-    eye = position({ lat, lon }).map((v, i) => v + (normal[i] * h) / radius);
+    updateCamera();
     const rim = clamp((h - 3100000) / 6100000, 0, 1);
     aura.hidden = !rim;
     if (rim) {
-      aura.style.left = '50%';
-      aura.style.top = '50%';
+      aura.style.left = camera.x + 'px';
+      aura.style.top = camera.y + 'px';
       aura.style.width = (focal * radius * 2.5) / Math.sqrt(h * (2 * radius + h)) + 'px';
       aura.style.opacity = rim;
     }
-    show(eye, normal, east, north, width / (2 * focal), vertical * height / (2 * focal), rim, gray,
-      {lat,lon,h,width:groundWidth,height:groundHeight*Math.abs(vertical),screenWidth:canvas.width,frame,evidence});
+    // Request relief pages across the rotated viewport, including off-centre margins.
+    const c = Math.abs(Math.cos(heading()*rad)), s = Math.abs(Math.sin(heading()*rad));
+    const wide = groundWidth * (1+2*Math.abs(shift.x)/width);
+    const high = groundHeight * (1+2*Math.abs(shift.y)/height) * Math.abs(vertical);
+    show(camera, width / (2 * focal), vertical * height / (2 * focal), rim, gray,
+      {x:2*shift.x/width,y:-2*shift.y/height},
+      {lat,lon,h,width:c*wide+s*high,height:s*wide+c*high,screenWidth:canvas.width,frame,evidence});
     paint();
   }
   function fitHeight() {
@@ -222,102 +220,69 @@ export async function createGlobe({ paint, onClick, onMove }) {
     if (autoFit) h = fitHeight();
     redraw();
   }
-  function project(p, margin = 0) {
-    if (!eye) return null;
-    const world = p.xyz || position(p),
-      delta = world.map((v, i) => v - eye[i]);
-    if (-dot(unit(p.lat, p.lon), delta) <= (h / radius) * margin) return null;
-    const z = -dot(delta, normal);
-    return {
-      x: width / 2 + (focal * dot(east, delta)) / z,
-      y: height / 2 - (focal * dot(north, delta)) / (z * vertical),
-    };
-  }
-  function pick(x, y) {
-    if (!eye) return null;
-    const d = normal.map(
-      (v, i) =>
-        -v + (east[i] * (x - width * 0.5)) / focal + (vertical * north[i] * (height * 0.5 - y)) / focal,
-    );
-    const scaled = (a, b) => dot(a, b) + (k - 1) * a[1] * b[1];
-    const a = scaled(d, d),
-      b = scaled(d, eye),
-      det = b * b - a * (scaled(eye, eye) - 1);
-    if (det < 0) return null;
-    const p = eye.map((v, i) => v + (d[i] * (-b - Math.sqrt(det))) / a);
-    return {
-      lat: Math.atan2(p[1] * k, Math.hypot(p[0], p[2])) / rad,
-      lon: Math.atan2(-p[2], p[0]) / rad,
-    };
-  }
-  function flyTo(p, seconds = 1.15) {
+  const project = (p,margin) => camera?.project(p,margin) ?? null;
+  const pick = (x,y) => camera?.pick(x,y) ?? null;
+  function flyTo(p, seconds = 1.15, keepFrame = false) {
     autoFit = false;
     onMove(null);
     const goal = { lat: p.lat, lon: wrap(p.lon), h: clamp(p.height, lowLimit, MAX_HEIGHT) };
-    const angle = Math.hypot(p.lat - lat, wrap(p.lon - lon) * Math.cos(lat * rad));
+    const travel = Math.hypot(p.lat - lat, wrap(p.lon - lon) * Math.cos(lat * rad));
     flight = {
-      from: { lat, lon, h },
+      from: { lat, lon, h, roll, ...shift },
+      keepFrame,
       to: goal,
       start: performance.now(),
       duration: Math.max(1, motion.matches ? 1 : seconds * 1000),
-      lift: Math.max(0, Math.min(13000000, angle * 135000) - Math.max(h, goal.h)),
+      lift: Math.max(0, Math.min(13000000, travel * 135000) - Math.max(h, goal.h)),
     };
     redraw();
   }
-  const pointers = new Map();
-  let down = null,
-    maybeClick = false,
-    pinch = 0;
-  const separation = () => {
-    const [a, b] = pointers.values();
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  };
-  const xy = (e) => ({ x: e.clientX, y: e.clientY });
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    canvas.setPointerCapture(e.pointerId);
+  function changed() {
     flight = null;
-    down = xy(e);
-    pointers.set(e.pointerId, down);
-    maybeClick = pointers.size === 1;
-    if (pointers.size === 2) pinch = separation();
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    const p = xy(e),
-      a = pointers.get(e.pointerId);
-    if (!a) {
-      onMove(pick(p.x, p.y));
-      return;
-    }
-    pointers.set(e.pointerId, p);
-    if (Math.hypot(p.x - down.x, p.y - down.y) > 4) maybeClick = false;
-    const speed = (2 * h * Math.tan(fovy / 2)) / height / WGS84.a / rad;
-    if (pointers.size === 1) {
-      const angle = angled && activeSheet ? activeSheet.yaw * rad : 0;
-      const dx = p.x - a.x, dy = (p.y - a.y)*vertical;
-      lon = wrap(lon - ((dx*Math.cos(angle) + dy*Math.sin(angle)) * speed) / Math.max(0.015, Math.cos(lat * rad)));
-      lat = clamp(lat + (dy*Math.cos(angle)-dx*Math.sin(angle)) * speed, -90, 90);
-    } else if (pointers.size === 2) {
-      const next = separation();
-      if (pinch > 1 && next > 1) h = clamp((h * pinch) / next, lowLimit, MAX_HEIGHT);
-      pinch = next;
-    }
     autoFit = false;
+    updateCamera();
     onMove(null);
     redraw();
-  });
-  canvas.addEventListener('pointerup', (e) => {
-    if (!pointers.delete(e.pointerId)) return;
-    if (maybeClick) onClick(pick(e.clientX, e.clientY));
-    maybeClick = false;
-  });
-  function cancel(e) {
-    pointers.delete(e.pointerId);
-    maybeClick = false;
   }
-  canvas.addEventListener('pointercancel', cancel);
-  canvas.addEventListener('lostpointercapture', cancel);
-  canvas.addEventListener('pointerleave', () => onMove(null));
+  function moveSurface(dx,dy) {
+    const a = angle()*rad;
+    const east = -dx*Math.cos(a) - dy*vertical*Math.sin(a);
+    const north = dy*vertical*Math.cos(a) - dx*Math.sin(a);
+    const point = geod.Direct(lat,lon,Math.atan2(east,north)/rad,Math.hypot(east,north)*h/focal);
+    lat = point.lat2;
+    lon = point.lon2;
+  }
+  function drag(from,to,forcePan = false) {
+    const dx = to.x-from.x, dy = to.y-from.y;
+    if (!globeVisible()) moveSurface(dx,dy);
+    else if (forcePan || dragMode==='pan') {
+      shift = {x:shift.x+dx, y:shift.y+dy};
+    } else {
+      ({lat,lon,roll} = orbit(camera,from,to,h/focal));
+    }
+    changed();
+  }
+  function gesture(from,to,ratio,twist) {
+    const next = clamp(h*ratio,lowLimit,MAX_HEIGHT);
+    if (globeVisible()) {
+      // Keep the two-finger midpoint fixed as the projected disc scales and turns.
+      const scale = Math.sqrt(h*(2*radius+h)/(next*(2*radius+next)));
+      const c = scale*Math.cos(twist*rad), s = scale*Math.sin(twist*rad);
+      const dx = camera.x-from.x, dy = camera.y-from.y;
+      shift = {x:to.x-width/2+c*dx-s*dy, y:to.y-height/2+s*dx+c*dy};
+      roll = wrap(roll+twist);
+    } else {
+      moveSurface(to.x-from.x+(ratio-1)*(from.x-width/2),to.y-from.y+(ratio-1)*(from.y-height/2));
+    }
+    h = next;
+    changed();
+  }
+  bindGlobeInput(canvas,{
+    start:() => { flight=null; },
+    drag, gesture,
+    hover:p => onMove(p ? pick(p.x,p.y) : null),
+    click:p => onClick(pick(p.x,p.y)),
+  });
   canvas.parentElement.parentElement.addEventListener(
     'wheel',
     (e) => {
@@ -338,8 +303,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
         lon = wrap(lon + wrap(before.lon - lon) * weight);
       }
       h = next;
-      onMove(null);
-      redraw();
+      changed();
     },
     { passive: false },
   );
@@ -353,6 +317,22 @@ export async function createGlobe({ paint, onClick, onMove }) {
     redraw,
     resize,
     center: () => ({ lat, lon }),
+    screenCenter: () => ({x:camera.x,y:camera.y}),
+    globeVisible,
+    heading,
+    setDragMode(mode) {
+      dragMode = mode;
+      canvas.dataset.drag = mode;
+    },
+    nudge(dx,dy,pan) {
+      if (!camera) return;
+      drag(camera,{x:camera.x+dx,y:camera.y+dy},pan);
+    },
+    turn(degrees) {
+      if (!globeVisible() && degrees) return;
+      roll = degrees ? wrap(roll+degrees) : 0;
+      changed();
+    },
     site: () => activeSite,
     cut: () => activeSheet?.cut,
     sloped: () => angled,
@@ -373,7 +353,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
       flyTo({ ...HOME, height: fitHeight() });
       autoFit = true;
     },
-    zoom: (factor) => flyTo({ lat, lon, height: h * factor }, 0.28),
+    zoom: (factor) => flyTo({ lat, lon, height: h * factor }, 0.28, true),
     fitSegment: (a, b) => flyTo(routeView(geod, a, b, fovy, width / height)),
     setLayer: (mode) => {
       gray = mode === 'gray';

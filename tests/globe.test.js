@@ -25,6 +25,7 @@ test('explorer only requests static previews and contains no model delivery path
   const files = [
     'index.html',
     'globe/engine.js',
+    'globe/navigation.js',
     'globe/sites.js',
     'globe/park.js',
     'globe/gallery.js',
