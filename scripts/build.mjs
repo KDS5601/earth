@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { exhibits, thumbnail, still } from '../docs/globe/park.js';
 import { sites } from '../docs/globe/sites.js';
+import { turnFiles } from '../docs/globe/turns.js';
 const root = resolve(import.meta.dirname, '..');
 export const out = resolve(root, 'dist', 'explore');
 export async function build() {
@@ -16,6 +17,9 @@ export async function build() {
     'globe/app.js',
     'globe/engine.js',
     'globe/navigation.js',
+    'globe/turns.js',
+    'globe/turn-cameras.js',
+    ...turnFiles(),
     'globe/sites.js',
     'globe/surface.js',
     'globe/geo.js',

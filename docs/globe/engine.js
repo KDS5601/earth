@@ -1,5 +1,6 @@
-import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=regions3';
-import { tileShader, createPages } from './surface.js?v=regions3';
+import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=views1';
+import { tileShader, createPages } from './surface.js?v=views1';
+import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=views1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=orbit1';
 
@@ -139,20 +140,23 @@ export async function createGlobe({ paint, onClick, onMove }) {
     activeSite = null,
     activeSheet = null,
     section = null,
+    bearing = 0,
+    pitch = 0,
+    turnInfo = null,
     preferred = 'plan',
     angled = false,
     vertical = 1;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const resolveTurn = createTurnCache(redraw);
   let autoFit = true;
   function redraw() {
     if (!raf) raf = requestAnimationFrame(render);
   }
   const globeVisible = () => h > 3100000;
-  const heading = () => roll * clamp((h-10000)/400000,0,1);
+  const heading = () => angled ? 0 : roll;
   const angle = () => angled && activeSheet ? activeSheet.yaw : heading();
   function updateCamera() {
     shift = screenOffset(shift.x,shift.y,width,height,h);
-    if (h <= 10000) roll = 0;
     camera = cameraFrame({lat,lon,h,roll:angle(),vertical,focal,
       x:width/2+shift.x, y:height/2+shift.y});
   }
@@ -182,9 +186,19 @@ export async function createGlobe({ paint, onClick, onMove }) {
     const groundHeight = h * height / focal;
     const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight),true) : null;
     angled = Boolean(site && h < 450 && preferred === 'slope');
-    const sheet = angled && section && h <= Math.max(50,section.height*2)
-      ? sheetFor(site,section) : site;
-    const frame = sheet ? frameFor(sheet,lat,lon,angled,groundWidth,groundHeight) : null;
+    const stop = angled && site.stops?.includes(section) && h <= Math.max(50,section.height*2)
+      ? section : null;
+    const original = sheetFor(site,stop);
+    const desired = angled ? turnFrame(site,stop,bearing,pitch) : null;
+    const displayed = resolveTurn(desired, !flight && Boolean(activeSite));
+    const sheet = displayed ? turnSheet(site,stop,original,displayed) : original;
+    const frame = sheet ? frameFor(sheet,lat,lon,angled,groundWidth,groundHeight,heading()) : null;
+    if (frame && displayed) frame.turn = displayed;
+    turnInfo = frame && desired ? {
+      degrees: (360 - Math.round(displayed?.delta ?? 0)) % 360,
+      row: displayed?.row ?? 0,
+      loading: !desired.initial && (displayed?.index!==desired.index || displayed?.row!==desired.row || displayed?.columns===12),
+    } : null;
     activeSheet = frame?.site || null;
     activeSite = frame ? site : null;
     vertical = angled ? 1 / Math.cos(sheet.tilt * rad) : 1;
@@ -244,6 +258,19 @@ export async function createGlobe({ paint, onClick, onMove }) {
     onMove(null);
     redraw();
   }
+  function rotateLocal(degrees, elevation=0) {
+    if (angled) {
+      bearing = wrap(bearing - degrees);
+      pitch = clamp(pitch + elevation,-1,1);
+    } else {
+      roll = wrap(roll + degrees);
+    }
+  }
+  function resetAngles() {
+    bearing = 0;
+    pitch = 0;
+    roll = 0;
+  }
   function moveSurface(dx,dy) {
     const a = angle()*rad;
     const east = -dx*Math.cos(a) - dy*vertical*Math.sin(a);
@@ -254,11 +281,13 @@ export async function createGlobe({ paint, onClick, onMove }) {
   }
   function drag(from,to,forcePan = false) {
     const dx = to.x-from.x, dy = to.y-from.y;
-    if (!globeVisible()) moveSurface(dx,dy);
-    else if (forcePan || dragMode==='pan') {
-      shift = {x:shift.x+dx, y:shift.y+dy};
-    } else {
+    if (forcePan || dragMode==='pan') {
+      if (globeVisible()) shift = {x:shift.x+dx, y:shift.y+dy};
+      else moveSurface(dx,dy);
+    } else if (globeVisible()) {
       ({lat,lon,roll} = orbit(camera,from,to,h/focal));
+    } else {
+      rotateLocal(dx*360/Math.min(900,width*1.25),-dy/Math.min(130,height*.2));
     }
     changed();
   }
@@ -273,6 +302,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
       roll = wrap(roll+twist);
     } else {
       moveSurface(to.x-from.x+(ratio-1)*(from.x-width/2),to.y-from.y+(ratio-1)*(from.y-height/2));
+      rotateLocal(twist);
     }
     h = next;
     changed();
@@ -318,7 +348,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     resize,
     center: () => ({ lat, lon }),
     screenCenter: () => ({x:camera.x,y:camera.y}),
-    globeVisible,
+    turnInfo: () => turnInfo,
     heading,
     setDragMode(mode) {
       dragMode = mode;
@@ -329,26 +359,36 @@ export async function createGlobe({ paint, onClick, onMove }) {
       drag(camera,{x:camera.x+dx,y:camera.y+dy},pan);
     },
     turn(degrees) {
-      if (!globeVisible() && degrees) return;
-      roll = degrees ? wrap(roll+degrees) : 0;
+      if (degrees) rotateLocal(degrees);
+      else resetAngles();
+      changed();
+    },
+    tilt(direction) {
+      if (!turnInfo) return;
+      pitch = clamp(Math.round(pitch) + direction,-1,1);
       changed();
     },
     site: () => activeSite,
     cut: () => activeSheet?.cut,
     sloped: () => angled,
     showEvidence: (value) => { evidence = value; redraw(); },
-    setView: (view) => { preferred = view; redraw(); },
+    setView: (view) => { preferred = view; resetAngles(); redraw(); },
     visit: (site, view = 'slope', fit = false, stop = site.stops?.[0]) => {
       preferred = view;
-      section = !fit && stop?.cut ? stop : null;
+      bearing = pitch = 0;
+      section = !fit && stop ? stop : null;
       const span = fit && view === 'slope' && site.overview?.span;
       const distance = span ? focal*Math.max(span[0]/width,span[1]/height) :
         fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (stop?.height ?? site.approachHeight ?? 22);
-      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height:distance }, activeSite?.id === site.id ? .48 : 1.6);
+      const turnWidth = section?.cut && view==='slope' ? turnFrame(site,stop,0,0)?.side ?? 0 : 0;
+      const fitTurn = turnWidth*focal/width*1.08;
+      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height:Math.max(distance,fitTurn) },
+        activeSite?.id === site.id ? .48 : 1.6);
     },
     height: () => h,
     home: () => {
       section = null;
+      bearing = pitch = 0;
       preferred = 'plan';
       flyTo({ ...HOME, height: fitHeight() });
       autoFit = true;

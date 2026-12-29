@@ -1,0 +1,48 @@
+{
+  "revision": "5a78db73e267208ccd15b3dfb33d1a3e0b1015ff",
+  "tree": "0984b5ab40661df32eeace740727602b80855515",
+  "sites": {
+    "sinchon": {
+      "inputSha256": "8204fa846ba6eab471d414c9d40ca890fdfc95409d011739282c594848881fcd",
+      "models": {
+        "kr-seoul-sinchon-myeongmul": 3,
+        "kr-seoul-sinchon-myeongmul-23-32": 5,
+        "kr-seoul-sinchon-uplex": 1,
+        "kr-seoul-sinchon-myeongmul-gil-road": 1,
+        "kr-seoul-sinchon-myeongmul-1-gil-road": 1,
+        "kr-seoul-sinchon-myeongmul-se-alley-road": 1
+      },
+      "generatedFinishes": {
+        "brick": "e30b2ebf1edad4d6002a6f648b3c269c8b7abcb28b0e8042c758b7e1f78e6193"
+      },
+      "groundControls": {
+        "ground-1275578620-3069373430-200000": {
+          "version": 1,
+          "keys": [
+            "myeongmul-junction-grade",
+            "myeongmul-sw-grade",
+            "myeongmul-se-alley-grade"
+          ]
+        }
+      }
+    },
+    "seoul-ship": {
+      "inputSha256": "aa83201be29af715858426b1db4c2fe690d558b86f0e8b87e030d5b89a94f6ce",
+      "models": {
+        "kr-seoul-park-foredeck": 2
+      },
+      "generatedFinishes": {}
+    },
+    "shibati": {
+      "inputSha256": "184b0723215c7121040fafdbc881d2fb3bfe05d16736bda224e1a720deff4c84",
+      "models": {
+        "cn-cq-shibati-lantern-court": 3
+      },
+      "generatedFinishes": {
+        "stone": "cb33a650b7b409146874c76668147866a0f7e738c8f2dc5350a8b7544ce01334",
+        "timber": "5e43cb5fb3482ec00330ed83c14669ea6bb22a681fff63ea73de3710b97f5b38",
+        "brick": "e30b2ebf1edad4d6002a6f648b3c269c8b7abcb28b0e8042c758b7e1f78e6193"
+      }
+    }
+  }
+}

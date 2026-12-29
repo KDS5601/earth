@@ -1,6 +1,6 @@
-import { sites, siteAt, siteFocus } from './sites.js?v=regions3';
+import { sites, siteAt, siteFocus } from './sites.js?v=views1';
 import { regionCards, regionRoute, sampleRegions } from './regions.js?v=regions3';
-import { createGlobe, lowLimit } from './engine.js?v=orbit1';
+import { createGlobe, lowLimit } from './engine.js?v=views1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -117,6 +117,7 @@ function visitSite(site, exhibit, shot, stop = site.overview ? null : site.stops
   if (measuring) toggleMeasure(false);
   showPoint(null);
   selectedStop = stop;
+  selectDragMode('rotate');
   earth.visit(site, 'slope', Boolean(site.overview && !stop), stop);
   if (exhibit && site.id === park.id) gallery.show(exhibit, shot);
   else setSceneHash('#' + site.id + (stop ? '/' + stop.id : ''));
@@ -471,7 +472,14 @@ function paint() {
   scaleBar();
 
   document.body.classList.toggle('zoomed', earth.height() < 8500000);
-  hide('drag-modes', !earth.globeVisible());
+  const orbit = earth.turnInfo();
+  hide('view-orbit', !orbit || measuring || Boolean(selected));
+  if (orbit) {
+    $('turn-reset').textContent = orbit.degrees + '°';
+    $('view-orbit').setAttribute('aria-busy',String(orbit.loading));
+    $('tilt-up').disabled = orbit.row === 1;
+    $('tilt-down').disabled = orbit.row === 2;
+  }
   const heading = earth.heading();
   hide('north', Math.abs(heading) < 0.1);
   $('needle').style.transform = 'rotate(' + heading + 'deg)';
@@ -563,6 +571,11 @@ function bindControls() {
   $('close-scenes').onclick = () => $('scenes').close();
   $('rotate-globe').onclick = () => selectDragMode('rotate');
   $('pan-globe').onclick = () => selectDragMode('pan');
+  $('turn-left').onclick = () => earth.turn(-30);
+  $('turn-right').onclick = () => earth.turn(30);
+  $('turn-reset').onclick = () => earth.turn(0);
+  $('tilt-up').onclick = () => earth.tilt(-1);
+  $('tilt-down').onclick = () => earth.tilt(1);
   $('north').onclick = () => earth.turn(0);
   $('home').onclick = resetView;
   $('zoom-in').onclick = () => earth.zoom(0.48);
@@ -662,7 +675,9 @@ function bindControls() {
     if (arrow) {
       e.preventDefault();
       const step = Math.min(36, Math.min(w, h) * 0.05);
-      earth.nudge(arrow[0] * step, arrow[1] * step, e.shiftKey);
+      if (arrow[1] && earth.turnInfo() && !e.shiftKey && $('rotate-globe').getAttribute('aria-pressed')==='true')
+        earth.tilt(arrow[1]);
+      else earth.nudge(arrow[0] * step, arrow[1] * step, e.shiftKey);
     } else if (k === 'n') earth.turn(0);
     else if (k === 'q' || k === 'e') earth.turn(k === 'q' ? -10 : 10);
     else if (k === 'escape') {

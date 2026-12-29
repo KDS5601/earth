@@ -32,12 +32,12 @@ export function siteAt(point, range, includeSheet = false) {
   }
   return best;
 }
-export function frameFor(site,lat,lon,sloped,groundWidth,groundHeight) {
+export function frameFor(site,lat,lon,sloped,groundWidth,groundHeight,heading=0) {
   const [e,n]=offset(site,lat,lon);
   const t=sloped?site.tilt*rad:0, a=site.yaw*rad;
   const x=e*Math.cos(a)+n*Math.sin(a)-site.target[0];
   const y=-e*Math.sin(a)+n*Math.cos(a)-site.target[1];
-  const c=sloped?1:Math.cos(a),s=sloped?0:Math.sin(a);
+  const c=sloped?1:Math.cos(a-heading*rad),s=sloped?0:Math.sin(a-heading*rad);
   // The WebGL surface uses north-up screen coordinates and top-left image UVs.
   const origin=[.5+x/site.side,.5-(y*Math.cos(t)-site.target[2]*Math.sin(t))/site.side];
   const dx=[groundWidth*.5*c/site.side,groundWidth*.5*s/site.side];

@@ -1207,6 +1207,50 @@ button.primary:hover {
   border:2px solid #092b34;
   box-shadow:0 0 0 4px #0e2b3966;
 }
+#view-orbit {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--top) + var(--btn) + 12px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 24px;
+  background: #0c1929ed;
+}
+#view-orbit button {
+  border-radius: 20px;
+  min-width: 39px;
+  height: 38px;
+}
+#view-orbit button:hover { background: #ffffff1c; }
+#view-orbit svg { width: 18px; height: 18px; }
+#turn-left svg { transform: rotate(180deg); }
+#tilt-up svg { transform: rotate(-90deg); }
+#tilt-down svg { transform: rotate(90deg); }
+#view-orbit #turn-reset {
+  min-width: 56px;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+#view-orbit[aria-busy="true"] #turn-reset { opacity: .62; }
+#view-orbit #tilt-up { margin-left: 9px; position: relative; }
+#tilt-up::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  height: 18px;
+  border-left: 1px solid var(--stroke);
+}
+@media (max-width: 590px) {
+  #view-orbit { top: calc(var(--top) + var(--btn)*2 + 18px); }
+}
+@media (max-height: 450px) and (min-width: 591px) {
+  #view-orbit { top: calc(var(--top) + var(--btn) + 5px); }
+  #view-orbit button { min-width: 33px; height: 30px; }
+}
 #site-tools {
   position:absolute;
   left:50%;
@@ -1426,7 +1470,20 @@ button.primary:hover {
   #site-tools:has(#site-stop:not([hidden])) { font-size: 12px; gap: 2px; }
   #site-tools:has(#site-stop:not([hidden])) button { min-width: 32px; padding: 0 6px; }
   #site-stop { max-width: 104px; }
+  body:has(#site-tools:not([hidden])) .controls {bottom:calc(var(--bottom) + 156px)}
   .park-note {bottom:calc(var(--bottom) + 75px)}
+}
+@media (max-width:600px) and (max-height:660px) {
+  body:has(#site-tools:not([hidden])) .controls {
+    flex-direction: row;
+    right: 50%;
+    transform: translateX(50%);
+    gap: 5px;
+    bottom: calc(var(--bottom) + 150px);
+  }
+  body:has(#site-tools:not([hidden])) .controls :is(#drag-modes, .zoom-pair) {display:flex}
+  body:has(#site-tools:not([hidden])) #drag-modes button {height:36px; width:52px; gap:1px}
+  body:has(#site-tools:not([hidden])) .zoom-pair:after {display:none}
 }
 @media(max-width:390px) {
   #open-exhibits span {display:none}

@@ -12,14 +12,14 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="help" href="./guide.html" />
     <link rel="describedby" type="text/plain" href="./llms.txt" title="Earth · AI 안내" />
-    <link rel="stylesheet" href="./globe/styles.css?v=orbit1" />
+    <link rel="stylesheet" href="./globe/styles.css?v=views1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js?v=orbit1"></script>
+    <script type="module" src="./globe/app.js?v=views1"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -191,11 +191,11 @@
           <path fill="#ff827d" d="M8 0 15 12H1Z" /><path fill="#e7f0ff" d="M8 24 1 12H15Z" />
         </svg></span>
       </button>
-      <div id="drag-modes" class="glass" role="group" aria-label="지구본 드래그 동작">
-        <button type="button" id="rotate-globe" aria-pressed="true" title="드래그로 지구본 회전">
+      <div id="drag-modes" class="glass" role="group" aria-label="드래그 동작">
+        <button type="button" id="rotate-globe" aria-pressed="true" title="지구본과 확대 장면 회전">
           <svg aria-hidden="true"><use href="#orbit" /></svg>회전
         </button>
-        <button type="button" id="pan-globe" aria-pressed="false" title="드래그로 지구본 이동 (Shift + 드래그)">
+        <button type="button" id="pan-globe" aria-pressed="false" title="화면 이동 (Shift + 드래그)">
           <svg aria-hidden="true"><use href="#pan" /></svg>이동
         </button>
       </div>
@@ -279,8 +279,10 @@
       <h3>사진으로 기여하기</h3>
       <p>사진과 <a href="./guide.html#contribute">기여 요청문</a>을 AI에 보내세요. 넓은 풍경도 GitHub 로그인 없이 기여할 수 있습니다.</p>
       <dl>
-        <dt>지구본 회전</dt>
-        <dd>한 손가락 또는 마우스로 드래그</dd>
+        <dt>회전</dt>
+        <dd>지구본이나 건물을 좌우로 드래그</dd>
+        <dt>확대 장면</dt>
+        <dd>사선 보기에서 위아래로 드래그해 보는 높이 변경 · 각도를 누르면 초기화</dd>
         <dt>지구본 이동</dt>
         <dd>이동을 선택하거나 오른쪽 버튼으로 드래그 · 두 손가락으로 밀기</dd>
         <dt>방향 조절</dt>
@@ -328,6 +330,21 @@
       <div class="scene-grid" id="scene-grid" aria-live="polite"></div>
       <p>무작위로 고른 네 곳입니다. 다른 장소는 이름으로 검색할 수 있습니다. <a id="scene-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors</a></p>
     </dialog>
+    <div id="view-orbit" class="glass" role="group" aria-label="장면 회전과 기울기" hidden>
+      <button type="button" id="turn-left" aria-label="왼쪽으로 30도 회전" title="왼쪽으로 회전 (Q)">
+        <svg aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+      <button type="button" id="turn-reset" aria-label="처음 각도로 돌아가기" title="처음 각도로 돌아가기 (N)">0°</button>
+      <button type="button" id="turn-right" aria-label="오른쪽으로 30도 회전" title="오른쪽으로 회전 (E)">
+        <svg aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+      <button type="button" id="tilt-up" aria-label="위에서 보기" title="위에서 보기">
+        <svg aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+      <button type="button" id="tilt-down" aria-label="아래에서 보기" title="아래에서 보기">
+        <svg aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+    </div>
     <section id="site-tools" class="glass" hidden aria-label="장소 보기">
       <strong id="site-name"></strong>
       <select id="site-stop" aria-label="지역 내 이동" hidden></select>

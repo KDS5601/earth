@@ -5,6 +5,9 @@ import { terrainTiles } from './sites.js?v=regions3';
 export const tileShader = `
 uniform highp sampler2DArray pages;
 uniform sampler2D tableMap, siteBase, evidenceMap;
+uniform sampler2D turnAtlas;
+uniform vec3 turnCell;
+uniform bool hasTurn;
 uniform float evidenceMode;
 uniform vec2 siteOrigin, siteDx, siteDy;
 uniform float level1, level2, siteStrength, fineMix, siteSide;
@@ -15,6 +18,12 @@ vec3 relief(vec3 base,vec2 uv,float cols,int row0,float strength) {
   if(index==0)return base;
   vec2 tex=(fract(g)*900.+6.)/1032.;
   return mix(base,texture(pages,vec3(tex,float(index-1))).rgb,strength);
+}
+vec3 supportColour(vec3 colour,float support){
+  float luminance=dot(colour,vec3(.21,.72,.07));
+  vec3 key=support>.82?vec3(.14,.91,.73):support>.44?vec3(.47,.75,1.):
+          support>.13?vec3(1.,.73,.27):vec3(.51,.53,.59);
+  return key*(.44+.82*luminance);
 }
 vec3 localSurface(vec3 base,vec2 screen) {
   if(siteStrength<=0.)return base;
@@ -30,6 +39,18 @@ vec3 localSurface(vec3 base,vec2 screen) {
   ground+=.044*line;
   base=mix(base,ground,fade);
   if(min(uv.x,uv.y)<0. || max(uv.x,uv.y)>=1.)return base;
+  if(hasTurn){
+    // A page contains four views over their four matching evidence masks.
+    vec2 size=vec2(textureSize(turnAtlas,0));
+    vec2 side=size*vec2(1.,.5)/turnCell.z;
+    vec2 pixel=turnCell.xy*side+clamp(uv*side,vec2(.5),side-.5);
+    vec4 colour=texture(turnAtlas,pixel/size);
+    if(evidenceMode>0.){
+      float support=texelFetch(turnAtlas,ivec2(pixel+vec2(0.,size.y*.5)),0).r;
+      colour.rgb=supportColour(colour.rgb,support);
+    }
+    return mix(base,colour.rgb,colour.a*siteStrength);
+  }
   vec2 g=uv*8.;
   int index=int(texelFetch(tableMap,ivec2(g)+ivec2(0,16),0).r*255.+.5);
   vec4 p=texture(siteBase,uv);
@@ -58,12 +79,7 @@ vec3 localSurface(vec3 base,vec2 screen) {
     float luminanceBefore=dot(p.rgb,vec3(.21,.72,.07));
     float edge=smoothstep(.055,.19,fwidth(luminanceBefore));
     p.rgb=mix(p.rgb,desaturated,guess*.81*soft.a*(1.-.8*edge));
-    if(evidenceMode>0.){
-      float luminance=dot(p.rgb,vec3(.21,.72,.07));
-      vec3 key=support>.82?vec3(.14,.91,.73):support>.44?vec3(.47,.75,1.):
-              support>.13?vec3(1.,.73,.27):vec3(.51,.53,.59);
-      p.rgb=key*(.44+.82*luminance);
-    }
+    if(evidenceMode>0.)p.rgb=supportColour(p.rgb,support);
   }
   return mix(base,p.rgb,p.a*siteStrength);
 }
@@ -95,6 +111,9 @@ export function createPages(gl,u,redraw){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   texture(5,'evidenceMap');
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  texture(6,'turnAtlas');
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  let atlas=null;
   function getImage(url) {
     if(cache.has(url)) return cache.get(url);
     const img=new Image();
@@ -175,17 +194,25 @@ export function createPages(gl,u,redraw){
         const path=focus+'-'+level+'-0-0.webp'+version;
         base.push({id:path,path,level});
       }
-      if (site.cut) {
+      if (frame.turn) {
+        const {image,slot,columns}=frame.turn;
+        if (image!==atlas) {
+          gl.activeTexture(gl.TEXTURE6);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+          atlas=image;
+        }
+        gl.uniform3f(u('turnCell'),slot%columns,Math.floor(slot/columns),columns);
+      } else if (site.cut) {
         const path=focus+'.webp'+version;
         if (baseLevel<0) base.push({id:path,path,level:1});
       } else if(baseLevel<0)addBase(0);
-      if(!evidenceReady && site.evidence && h<400){
+      if(!frame.turn && !evidenceReady && site.evidence && h<400){
         const path=focus+'-evidence.webp'+version;
         base.push({id:path,path,evidence:true});
       }
-      if(!site.cut && pixels>480 && baseLevel<1)addBase(1);
+      if(!frame.turn && !site.cut && pixels>480 && baseLevel<1)addBase(1);
       gl.uniform1f(u('fineMix'),Math.min(1,Math.max(0,(pixels-1520)/950)));
-      if(!site.cut && pixels>1520) {
+      if(!frame.turn && !site.cut && pixels>1520) {
         for(let y=0;y<8;y++) for(let x=0;x<8;x++){
           if(x/8>extent[2] || (x+1)/8<extent[0] || y/8>extent[3] || (y+1)/8<extent[1])continue;
           const path=focus+'-2-'+(x>>1)+'-'+(y>>1)+'.webp'+version;
@@ -214,7 +241,8 @@ export function createPages(gl,u,redraw){
       gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,24,24,gl.RED,gl.UNSIGNED_BYTE,cells);
       dirty=false;
     }
-    gl.uniform1f(u('evidenceMode'),evidenceReady?(evidence?1:0):-1);
-    gl.uniform1f(u('siteStrength'),frame&&baseLevel>=0?Math.min(1,Math.max(0,(6500-h)/3000)):0);
+    gl.uniform1i(u('hasTurn'),frame?.turn?1:0);
+    gl.uniform1f(u('evidenceMode'),(frame?.turn||evidenceReady)?(evidence?1:0):-1);
+    gl.uniform1f(u('siteStrength'),frame&&(frame.turn||baseLevel>=0)?Math.min(1,Math.max(0,(6500-h)/3000)):0);
   };
 }
