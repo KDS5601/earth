@@ -1225,6 +1225,18 @@ button.primary:hover {
   height: 38px;
 }
 #view-orbit button:hover { background: #ffffff1c; }
+#view-orbit #floor-context {
+  padding: 0 12px;
+  color: var(--mint);
+  background: #123a3b;
+  font-size: 12px;
+  font-weight: 650;
+}
+#view-orbit #floor-context:hover { background: #205755; }
+@media(max-width:360px) {
+  #view-orbit:has(#floor-context:not([hidden])) button { min-width: 32px; }
+  #view-orbit:has(#floor-context:not([hidden])) #turn-reset { min-width: 40px; }
+}
 #view-orbit svg { width: 18px; height: 18px; }
 #turn-left svg { transform: rotate(180deg); }
 #tilt-up svg { transform: rotate(-90deg); }

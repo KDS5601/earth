@@ -154,6 +154,7 @@
               <p>Update the matching Earth Assets model using the new observations or measurements. Preserve its ID, part keys and evidence history. Increment its version. If the target is ambiguous or evidence is insufficient, ask for the missing details before editing.</p>
             </div>
             <div id="submission" hidden>
+              <p>List visible parts and expected detail before modeling. Trace visible boundaries and model readable joins, frames, steps and materials. Align shared features, inspect conflicts, render on device and compare with each photo. Repair missing details. Validate {proposal,photoReview} with the per-view region inventory in llms.txt. Resolve photo_gaps before submission.</p>
               <p>Use the Earth website API directly. If a GitHub plugin is unavailable, continue over HTTPS without asking for setup or login. For ordinary public-place photos, presume permission for derived geometry. Ask only with strong contrary evidence such as a third-party watermark or an explicit sharing restriction.</p>
               <p>For wide photos, trace visible lines locally. Extract cameraPosition from GPS plus known heading, pitch and field of view. POST those numbers with imageSize and traces to https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/overview. Use a public anchor with four ground matches or calibrated camera rays. GPS alone suggests nearby models. Preserve unplaced lines.</p>
               <p>Query the public feature location with POST https://earth-contributions.vivaciousaccordion32.chatgpt.site/v1/terrain. Include supported ground elevations, slopes, evidence and uncertainty with the feature as {feature, terrain}. Do not submit base grid samples as observations or infer placement from a marker. If only terrain is supported, submit a terrain record.</p>
@@ -178,7 +179,7 @@
           <p>AI 대화창에 <strong>직접 찍은 사진을 첨부하고 아래 요청문을 붙여넣어 보내세요.</strong> AI가 촬영 위치와 방향을 참고해 넓은 풍경의 윤곽을 잡습니다.</p>
           <div class="photo-example">
             <blockquote id="photo-prompt">
-              <p>사진 속 건물·도로·지형을 Earth에 기여해 주세요. 광역 사진은 촬영 위치와 방향을 참고해 윤곽부터 추출하고, 원본 사진과 개인정보는 빼고 GitHub 연결 없이 홈페이지 API로 검증 후 제출해 주세요. 공공장소 사진은 권한 문제가 뚜렷할 때만 물어봐 주세요.</p>
+              <p>사진 속 건물·도로·지형을 Earth에 기여해 주세요. 광역 사진은 촬영 위치와 방향을 참고해 윤곽부터 추출하고, 보이는 부재를 목록으로 만든 뒤 렌더와 원본을 비교해 빠진 세부를 보완해 주세요. 원본 사진과 개인정보는 빼고 GitHub 연결 없이 홈페이지 API로 검증 후 제출해 주세요. 공공장소 사진은 권한 문제가 뚜렷할 때만 물어봐 주세요.</p>
               <a href="./llms.txt">https://kds5601.github.io/<wbr>earth/llms.txt</a>
             </blockquote>
             <div class="quick-copy">
@@ -196,7 +197,7 @@
           </li>
           <li>
             <h3>AI에 요청문을 보내세요</h3>
-            <p>AI가 기존 지형과 비교해 형상과 관측 근거만 보냅니다.</p>
+            <p>AI가 사진과 렌더를 대조해 빠진 부분을 보완합니다. 형상과 관측 근거만 보냅니다.</p>
           </li>
           <li>
             <h3>접수 여부를 확인하세요</h3>

@@ -11,7 +11,9 @@ export const sections = [
   {"id": "lift-top", "name": "승강기 천장", "cut": true, "yaw": -106, "tilt": 104, "side": 2.0099, "target": [-90.64482, 58.39164, 0], "height": 5},
   {"id": "stairs", "name": "4층 계단실", "cut": true, "yaw": -159, "tilt": 50, "side": 5.6528, "target": [-102.00405, -38.62372, 0], "height": 7.86},
   {"id": "landing", "name": "4층 승강장", "cut": true, "yaw": -176, "tilt": 65, "side": 4.1374, "target": [-85.07335, -66.92537, 0], "height": 5.75},
-  {"id": "lobby", "name": "4층 로비", "cut": true, "yaw": 170, "tilt": 70, "side": 10.0289, "target": [-62.70638, -77.733, 0], "height": 13.94},
+  {"id": "floor4", "name": "4층 연결 보기", "cut": true, "yaw": 165, "tilt": 45, "side": 16.6942, "target": [-58.46446, -84.34986, 0], "height": 23.2},
+  {"id": "floor4-full", "name": "4층 천장 포함", "cut": true, "yaw": 80, "tilt": 50, "side": 20.1756, "target": [78.75669, -65.70225, 0], "height": 28.04},
+  {"id": "lobby", "name": "4층 로비", "cut": true, "yaw": 80, "tilt": 57, "side": 17.3408, "target": [77.733, -62.70638, 0], "height": 24.1},
   {"id": "range", "name": "4층 양궁 사로", "cut": true, "yaw": -134, "tilt": 60, "side": 11.4616, "target": [-100.6345, 11.24683, 0], "height": 15.93},
   {"id": "practice", "name": "4층 연습장", "cut": true, "yaw": -128, "tilt": 60, "side": 5.8693, "target": [-106.13192, 23.05484, 0], "height": 8.16},
   {"id": "practice-top", "name": "연습장 출입구·천장", "cut": true, "yaw": 35, "tilt": 130, "side": 5.7952, "target": [108.29572, 8.8862, 0], "height": 8.06}

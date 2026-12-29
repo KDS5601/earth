@@ -1,5 +1,5 @@
 // Registered view sizes from bake-turns.mjs.
-export const revision = '5a78db73e267208ccd15b3dfb33d1a3e0b1015ff';
+export const revision = 'd34ab7baa932ced74ff800f0572b4d02af00a8ca';
 export const cameras = {
   "sinchon": {
     "area": {
@@ -61,8 +61,14 @@ export const cameras = {
     "landing": {
       "side": 4.2113
     },
+    "floor4": {
+      "side": 19.3773
+    },
+    "floor4-full": {
+      "side": 20.1756
+    },
     "lobby": {
-      "side": 18.338
+      "side": 18.3561
     },
     "range": {
       "side": 15.7465

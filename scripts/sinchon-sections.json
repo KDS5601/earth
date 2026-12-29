@@ -10,7 +10,9 @@
   ["lift-top","승강기 천장","a32-cab-","",-106,104],
   ["stairs","4층 계단실","a32-4f-(stair|lift|landing|entry)","stair-walls|locker",-159,50],
   ["landing","4층 승강장","a32-4f-(entry|landing|lift)","landing-locker",-176,65],
-  ["lobby","4층 로비","a32-4f-(back|window|aisle|reception|arrow|entry|brick|wood)","",170,70],
+  ["floor4","4층 연결 보기","a32-4f-","ceiling|soffit",165,45],
+  ["floor4-full","4층 천장 포함","a32-4f-","",80,50],
+  ["lobby","4층 로비","a32-4f-(back|window|aisle|reception|arrow|entry|brick|wood|cove-light-lip|lane-soffit)","",80,57],
   ["range","4층 양궁 사로","a32-4f-(lane|target|monitor|wood)","ceiling|soffit",-134,60],
   ["practice","4층 연습장","a32-4f-practice","ceiling|-ac$",-128,60],
   ["practice-top","연습장 출입구·천장","a32-4f-practice","turf|walkway",35,130]

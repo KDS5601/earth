@@ -1,6 +1,6 @@
-import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=views1';
-import { tileShader, createPages } from './surface.js?v=views1';
-import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=views1';
+import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=fuse1';
+import { tileShader, createPages } from './surface.js?v=fuse1';
+import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=fuse1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=orbit1';
 

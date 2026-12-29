@@ -78,6 +78,7 @@ test('the default request renders locally and changing tabs keeps submission opt
       assert.match(copied,/presume permission.*strong contrary evidence/);
       assert.match(copied,/\/v1\/overview/);
       assert.match(copied,/cameraPosition/);
+      assert.match(copied,/compare with each photo.*photoReview.*photo_gaps/);
     }
     if (id === 'render') assert.match(copied, /earth_extract.*select.*GLB/);
   }
@@ -96,6 +97,9 @@ test('the explorer links to the Korean request, which copies only its text and a
   assert.equal(lines.length, 2);
   assert.match(lines[0], /건물·도로·지형.*Earth.*원본 사진과 개인정보.*제출/);
   assert.match(lines[0],/광역 사진.*GitHub 연결 없이.*공공장소.*뚜렷할 때만/);
+  assert.match(lines[0],/렌더와 원본을 비교/);
+  assert.match(instructions,/projectedRect/);
+  assert.match(instructions,/alignment\.conflicts/);
   assert.equal(lines[1], 'https://kds5601.github.io/earth/llms.txt');
   assert.match(guide, /직접 찍은 사진을 첨부하고.*붙여넣어 보내세요/);
   assert.match(guide, /복사만으로는 제출되지 않습니다/);

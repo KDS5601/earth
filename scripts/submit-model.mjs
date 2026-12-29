@@ -89,6 +89,17 @@ async function call(path, body, status, send) {
     method:'POST', body, redirect:'error', credentials:'omit', signal:AbortSignal.timeout(35000),
     headers:{'content-type':'application/json',accept:'application/json'},
   });
+  if (response.status===422 && path.startsWith('/submissions')) {
+    const failure=await response.json().catch(()=>null);
+    if(failure?.error==='photo_gaps' && Array.isArray(failure.photoReview?.issues)){
+      const gaps=failure.photoReview.issues.slice(0,64).map(r=>({
+        index:Number.isInteger(r.index)?r.index:undefined,
+        reason:['missing_observation','outline_only','verify_existing_detail','evidence_mismatch',
+          'projection_mismatch','compare_render_on_device'].includes(r.reason)?r.reason:'check_region',
+      }));
+      throw Error('photo_gaps '+JSON.stringify(gaps));
+    }
+  }
   check(response.status === status, 'Earth API returned HTTP '+response.status+
     (response.status===429 || response.status===503 ? '. Retry later with the same input.' : '.'));
   return response.json();
@@ -96,6 +107,11 @@ async function call(path, body, status, send) {
 
 export async function contribute(args, send = fetch) {
   const [file,...options] = args;
+  if (file === '--compare') {
+    check(options.length===3,'Use --compare MODEL.glb VIEWS.json NEW_DIRECTORY');
+    const {comparePhoto}=await import('./compare-photo.mjs');
+    return comparePhoto(...options);
+  }
   if (file === '--overview') {
     check(options.length===1 || (options.length===3 && options[1]==='--photo'),
       'Use --overview TRACES.json [--photo FILE]');
@@ -126,14 +142,28 @@ export async function contribute(args, send = fetch) {
     return call('/terrain',query.raw,200,send);
   }
   const attached = options[0] === '--terrain' ? options.splice(0,2) : [];
+  const review = options[0] === '--review' ? options.splice(0,2) : [];
   const [mode] = options;
   check(file && options.length<=1 && (!mode || mode==='--check' || mode==='--submit') &&
-    (!attached.length || attached[1]), 'Use FEATURE.json [--terrain PATCH.json] [--check | --submit]');
+    (!attached.length || attached[1]) && (!review.length || review[1]),
+    'Use FEATURE.json [--terrain PATCH.json] [--review REVIEW.json] [--check | --submit]');
   const live = mode==='--submit';
   const feature=input(file);
   const terrain=attached.length?input(attached[1]):null;
+  const inventory=review.length?input(review[1]):null;
+  if(inventory){
+    const {regions,compared}=inventory.obj;
+    check(typeof compared==='boolean' && Object.keys(inventory.obj).every(k=>['regions','compared'].includes(k)) &&
+      Array.isArray(regions) && regions.length>0 && regions.length<=2048 &&
+      regions.every(r=>r && Object.keys(r).every(k=>['view','part','rect','detail','projectedRect'].includes(k)) &&
+        /^v[1-9][0-9]{0,7}$/.test(r.view) && /^[a-z0-9][a-z0-9-]{0,63}$/.test(r.part) &&
+        [1,2].includes(r.detail) && [r.rect,...(r.projectedRect?[r.projectedRect]:[])].every(a=>
+          Array.isArray(a)&&a.length===4&&a.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&a[0]<a[2]&&a[1]<a[3])),
+      'Use only anonymous visible regions. Camera matrices and photos must remain local.');
+  }
   // Preserve the original text so the server can detect duplicate fields.
-  const body=terrain?'{"feature":'+feature.raw+',"terrain":'+terrain.raw+'}':feature.raw;
+  const proposal=terrain?'{"feature":'+feature.raw+',"terrain":'+terrain.raw+'}':feature.raw;
+  const body=inventory?'{"proposal":'+proposal+',"photoReview":'+inventory.raw+'}':proposal;
   check(Buffer.byteLength(body)<=maxBytes,'Combined JSON exceeds 1 MiB.');
   inspect(feature.obj,live);
   if (terrain) inspect(terrain.obj,live);
@@ -141,6 +171,8 @@ export async function contribute(args, send = fetch) {
   const validation=await call('/submissions?validateOnly=true',body,200,send);
   check(validation.valid===true && validation.received===false,'Unexpected Earth validation response.');
   if(!live)return validation;
+  check(!validation.photoReview || validation.photoReview.status==='matched',
+    'Compare the visible photo regions first and include --review REVIEW.json.');
   const reply=await call('/submissions',body,202,send);
   check(reply.received===true && reply.published===false && idPattern.test(reply.contributionId),
     'Unexpected Earth response.');

@@ -1,6 +1,6 @@
-import { sites, siteAt, siteFocus } from './sites.js?v=views1';
-import { regionCards, regionRoute, sampleRegions } from './regions.js?v=regions3';
-import { createGlobe, lowLimit } from './engine.js?v=views1';
+import { sites, siteAt, siteFocus } from './sites.js?v=fuse1';
+import { regionCards, regionRoute, sampleRegions } from './regions.js?v=fuse1';
+import { createGlobe, lowLimit } from './engine.js?v=fuse1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -12,7 +12,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=regions3';
+import { places, searchPlaces } from './places.js?v=fuse1';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -474,6 +474,10 @@ function paint() {
   document.body.classList.toggle('zoomed', earth.height() < 8500000);
   const orbit = earth.turnInfo();
   hide('view-orbit', !orbit || measuring || Boolean(selected));
+  const floorView = earth.cut() && earth.site()?.id === 'sinchon' &&
+    ['floor4','floor4-full','stairs','landing','lobby','range','practice','practice-top'].includes(earth.cut());
+  hide('floor-context', !floorView);
+  if (floorView) $('floor-context').textContent = earth.cut()==='floor4' ? '천장 포함' : '4층 함께 보기';
   if (orbit) {
     $('turn-reset').textContent = orbit.degrees + '°';
     $('view-orbit').setAttribute('aria-busy',String(orbit.loading));
@@ -576,6 +580,12 @@ function bindControls() {
   $('turn-reset').onclick = () => earth.turn(0);
   $('tilt-up').onclick = () => earth.tilt(-1);
   $('tilt-down').onclick = () => earth.tilt(1);
+  $('floor-context').onclick = () => {
+    const site = earth.site();
+    const target = earth.cut()==='floor4' ? 'floor4-full' : 'floor4';
+    const stop = site?.stops?.find(item => item.id===target);
+    if (stop) visitSite(site,null,null,stop);
+  };
   $('north').onclick = () => earth.turn(0);
   $('home').onclick = resetView;
   $('zoom-in').onclick = () => earth.zoom(0.48);
