@@ -3,7 +3,8 @@ export const revision = 'd34ab7baa932ced74ff800f0572b4d02af00a8ca';
 export const cameras = {
   "sinchon": {
     "area": {
-      "side": 312
+      "side": 312,
+      "revision": "ae0d8cd87105595583add854993dd6e1a6264a92"
     },
     "galbi": {
       "side": 84
@@ -41,10 +42,22 @@ export const cameras = {
       "side": 27.097
     },
     "front": {
-      "side": 23.2041
+      "side": 23.3544
     },
     "entry": {
-      "side": 5.5765
+      "side": 7.1163
+    },
+    "downstairs": {
+      "side": 3.7262
+    },
+    "mail": {
+      "side": 5.7652
+    },
+    "stair-entry": {
+      "side": 5.5105
+    },
+    "lift-hall": {
+      "side": 4.8805
     },
     "lift": {
       "side": 2.3531
@@ -71,7 +84,16 @@ export const cameras = {
       "side": 18.3561
     },
     "range": {
-      "side": 15.7465
+      "side": 15.5913
+    },
+    "range-pair": {
+      "side": 4.7557
+    },
+    "range-line": {
+      "side": 16.5516
+    },
+    "wood": {
+      "side": 12.206
     },
     "practice": {
       "side": 6.8313

@@ -1,10 +1,10 @@
-import { sections } from './sections.js?v=cuts3';
+import { sections } from './sections.js?v=jun6-ae0d8cd';
 
 // Approved public frame and camera targets for the integrated Sinchon preview.
 export const sinchon = {
   id: 'sinchon', name: '신촌 명물길', lat: 37.5575, lon: 126.93755,
   english: 'Sinchon Myeongmul-gil', area: '서울 서대문구 · 유플렉스와 명물길 일대',
-  aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: 'd34ab7baa932ced74ff800f0572b4d02af00a8ca',
+  aliases: ['신촌', '명물길', '연세로', 'Sinchon'], revision: 'ae0d8cd87105595583add854993dd6e1a6264a92',
   evidence: true, osm: true, yaw: 25, side: 240, target: [-4, 3, 0], tilt: 58,
   approachHeight: 42, fitHeights: { plan: 300, slope: 300 },
   overview: { target: [-4, 22.8, 0], span: [256, 141] },
@@ -19,7 +19,7 @@ export const sinchon = {
     { id: 'shops', name: '명물길 23·27', english: 'Myeongmul shops', lat: 37.558173, lon: 126.938047,
       aliases: ['명물길 23', '명물길 27', '신촌 상가'], target: [69.7, 47.5, 12.8], height: 46 },
     { id: 'junseong', pin: true, name: '준성빌딩', english: 'Junseong Building',
-      aliases: ['명물길 32', '신촌 양궁카페', '준성빌딩 공용부'], target: [98, 26, 13.7], height: 31 },
+      aliases: ['명물길 32', '신촌 양궁카페', '준성빌딩 공용부', '준성빌딩 1층', '신촌 준성빌딩', '신촌 로빈훗'], target: [98, 26, 13.7], height: 31 },
     ...sections,
   ],
 };

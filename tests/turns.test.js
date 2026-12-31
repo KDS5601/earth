@@ -72,7 +72,9 @@ test('an older decode cannot replace the current angle or leak into a different 
 test('all turn pages are registered pixel-only WebPs with matching dimensions and no private metadata',async()=>{
   const config=JSON.parse(await readFile(new URL('../scripts/turn-sources.json',import.meta.url)));
   assert.equal(config.revision,revision);
-  assert.equal(sinchon.revision,revision);
+  assert.equal(sinchon.revision,config.sites.sinchon.revision);
+  assert.equal(cameras.sinchon.area.revision,sinchon.revision);
+  assert.equal(config.sites.sinchon.models['kr-seoul-sinchon-myeongmul-23-32'],6);
   const paths=turnFiles();
   assert.equal(paths.length,new Set(paths).size);
   for(const path of paths){

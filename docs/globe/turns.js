@@ -1,5 +1,5 @@
-import { offset, siteFocus, wrap } from './sites.js?v=places1';
-import { cameras, revision } from './turn-cameras.js?v=places1';
+import { offset, siteFocus, wrap } from './sites.js?v=jun6-ae0d8cd';
+import { cameras, revision } from './turn-cameras.js?v=jun6-ae0d8cd';
 
 export const pageCounts = [18, 9, 9];
 const rad = Math.PI / 180;

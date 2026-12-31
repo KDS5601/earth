@@ -1,6 +1,6 @@
-import { sites, siteAt, siteFocus } from './sites.js?v=places1';
-import { regionCards, regionRoute, sampleRegions } from './regions.js?v=fuse1';
-import { createGlobe, lowLimit } from './engine.js?v=pan1';
+import { sites, siteAt, siteFocus } from './sites.js?v=jun6-ae0d8cd';
+import { regionCards, regionRoute, sampleRegions } from './regions.js?v=jun6-ae0d8cd';
+import { createGlobe, lowLimit } from './engine.js?v=jun6-ae0d8cd';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -12,7 +12,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=places1';
+import { places, searchPlaces } from './places.js?v=jun6-ae0d8cd';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {

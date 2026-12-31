@@ -5,6 +5,10 @@
   ["m24","명물길 24·26","m(24|26)-","",-115,70],
   ["front","준성빌딩 정면","a32-","4f|cab-",-137,69],
   ["entry","1층 현관","a32-(entry|directory|lightbox|foyer|lift|stair|rail|tactile|door)","",-131,61],
+  ["downstairs","지하 방향 계단","a32-(stair-down|foyer-floor|rail-newel)","return|sign|lamp|nightlight",-158,24],
+  ["mail","1층 우편함과 출입구","a32-(foyer-(west|access|office|box|tile|base|switch)|entry-(return|glass|awning))","",-49,75],
+  ["stair-entry","1층 계단과 지하 입구","a32-(stair-|rail-|foyer-(west|base|tile|floor|lift-pier|board|lift-base))","",-105,63],
+  ["lift-hall","1층 승강기와 층별 안내판","a32-(foyer-(board|lift)|lift-|stair-|rail-)","",-143,79],
   ["lift","승강기 내부","a32-cab-","",-142,65],
   ["lift-buttons","승강기 조작부","a32-cab-","",65,70],
   ["lift-top","승강기 천장","a32-cab-","",-106,104],
@@ -14,6 +18,9 @@
   ["floor4-full","4층 천장 포함","a32-4f-","",80,50],
   ["lobby","4층 로비","a32-4f-(back|window|aisle|reception|arrow|entry|brick|wood|cove-light-lip|lane-soffit)","",80,57],
   ["range","4층 양궁 사로","a32-4f-(lane|target|monitor|wood)","ceiling|soffit",-134,60],
+  ["range-pair","4층 양궁 표적판","a32-4f-lane-(left|pads|pad-edges|back|rims|blue|red|gold|head-trim)","",-141,78],
+  ["range-line","4층 사로 번호와 바닥선","a32-4f-(lane-(frames|turf|mesh|terminal|keyrows|cards|number|sleeves|line|position|tile|plaques)|monitor|aisle-floor)","",-131,68],
+  ["wood","4층 목재 진열벽","a32-4f-wood-","",125,72],
   ["practice","4층 연습장","a32-4f-practice","ceiling|-ac$",-128,60],
   ["practice-top","연습장 출입구·천장","a32-4f-practice","turf|walkway",35,130]
 ]

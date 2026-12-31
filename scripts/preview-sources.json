@@ -1,21 +1,21 @@
 {
-  "assetsRevision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+  "assetsRevision": "ae0d8cd87105595583add854993dd6e1a6264a92",
   "regions": {
     "sinchon": {
-      "revision": "d34ab7baa932ced74ff800f0572b4d02af00a8ca",
+      "revision": "ae0d8cd87105595583add854993dd6e1a6264a92",
       "models": {
         "kr-seoul-sinchon-uplex": 1,
         "kr-seoul-sinchon-myeongmul": 3,
-        "kr-seoul-sinchon-myeongmul-23-32": 5,
+        "kr-seoul-sinchon-myeongmul-23-32": 6,
         "kr-seoul-sinchon-myeongmul-gil-road": 1,
         "kr-seoul-sinchon-myeongmul-1-gil-road": 1,
         "kr-seoul-sinchon-myeongmul-se-alley-road": 1
       },
-      "tree": "06a30461533aa86c5ef43275cc710ecf0204be8a",
+      "tree": "6ae0bcc2b1731c1e8b57d59196286b7b179840be",
       "selection": "scripts/sinchon-fusion.json",
       "sections": "sinchon-sections.json",
-      "inputSha256": "8204fa846ba6eab471d414c9d40ca890fdfc95409d011739282c594848881fcd",
-      "imagesSha256": "5592adb7bba5d2460a1fc19c6cce4ed04b57e5d01eaaf6e713f1dc92e0757886",
+      "inputSha256": "bbd0da8e9fdb2fcdba5c7715f011bd2cd3909d24233fa959cf7fd9afaca71d99",
+      "imagesSha256": "a8c01362b694c37db98b22e7c93b87e2d2189463eeb945eab95f3007fca50f80",
       "groundControls": {
         "ground-1275578620-3069373430-200000": {
           "version": 1,

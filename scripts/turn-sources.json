@@ -3,10 +3,10 @@
   "tree": "06a30461533aa86c5ef43275cc710ecf0204be8a",
   "sites": {
     "sinchon": {
-      "inputSha256": "8204fa846ba6eab471d414c9d40ca890fdfc95409d011739282c594848881fcd",
+      "inputSha256": "bbd0da8e9fdb2fcdba5c7715f011bd2cd3909d24233fa959cf7fd9afaca71d99",
       "models": {
         "kr-seoul-sinchon-myeongmul": 3,
-        "kr-seoul-sinchon-myeongmul-23-32": 5,
+        "kr-seoul-sinchon-myeongmul-23-32": 6,
         "kr-seoul-sinchon-uplex": 1,
         "kr-seoul-sinchon-myeongmul-gil-road": 1,
         "kr-seoul-sinchon-myeongmul-1-gil-road": 1,
@@ -24,7 +24,9 @@
             "myeongmul-se-alley-grade"
           ]
         }
-      }
+      },
+      "revision": "ae0d8cd87105595583add854993dd6e1a6264a92",
+      "tree": "6ae0bcc2b1731c1e8b57d59196286b7b179840be"
     },
     "seoul-ship": {
       "inputSha256": "aa83201be29af715858426b1db4c2fe690d558b86f0e8b87e030d5b89a94f6ce",
