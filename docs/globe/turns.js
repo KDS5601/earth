@@ -57,14 +57,14 @@ export function createTurnCache(redraw, load = async url => {
 }) {
   const cache = new Map(), pending = new Set(), failed = new Map();
   let shown = null;
-  function pageFor(key) {
+  function pageFor(key, request = true) {
     if (cache.has(key)) {
       const image = cache.get(key);
       cache.delete(key);
       cache.set(key,image);
       return image;
     }
-    if (pending.has(key) || pending.size>=3 || failed.get(key)>Date.now()) return null;
+    if (!request || pending.has(key) || pending.size>=3 || failed.get(key)>Date.now()) return null;
     pending.add(key);
     const [id, view] = key.split('/');
     const version = previewVersion(id, view, cameras[id]?.area?.revision ?? revision);
@@ -81,12 +81,14 @@ export function createTurnCache(redraw, load = async url => {
     });
     return null;
   }
-  return (frame, warm=false)=>{
+  return (frame, warm=false, moving=false)=>{
     if (!frame || shown?.key!==frame.key || frame.initial) shown=null;
     if (!frame || (frame.initial && !warm)) return null;
     const quick = pageFor(frame.key+'/drag');
     if (frame.initial) return null;
-    const image = pageFor(frame.key+'/'+frame.row+'-'+frame.page);
+    // While scrubbing use the small full orbit. Don't queue obsolete angles
+    // ahead of the requested high-resolution view when the pointer settles.
+    const image = pageFor(frame.key+'/'+frame.row+'-'+frame.page, !moving || !quick);
     if (image) shown={...frame,image,columns:2};
     else if (quick) {
       const slot = [0,72,108][frame.row]+frame.index;

@@ -12,14 +12,14 @@
     <link rel="icon" href="./globe/earth.svg" type="image/svg+xml" />
     <link rel="help" href="./guide.html" />
     <link rel="describedby" type="text/plain" href="./llms.txt" title="Earth · AI 안내" />
-    <link rel="stylesheet" href="./globe/styles.css?v=pan1" />
+    <link rel="stylesheet" href="./globe/styles.css?v=camera1" />
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/geographiclib-geodesic@2.2.0/geographiclib-geodesic.min.js"
       integrity="sha384-Ndt8G0DBIkUH6PmgjKwnHEzIzfA8YgUlzonDVb4pZw7PHzi5D4iWebyA1XdPqdP0"
       crossorigin="anonymous"
     ></script>
-    <script type="module" src="./globe/app.js?v=palace2b-fb25a6f"></script>
+    <script type="module" src="./globe/app.js?v=camera1"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -177,12 +177,29 @@
         >도시 이름<input type="checkbox" id="show-labels" role="switch"
       /></label>
       <label class="toggle">위경도 격자<input type="checkbox" id="grid" role="switch" /></label>
+      <div class="camera-settings">
+        <div class="camera-heading">
+          <h3>카메라</h3>
+          <button id="camera-defaults" type="button">기본값 복원</button>
+        </div>
+        <label for="camera-rotation">회전 감도<output id="camera-rotation-value" for="camera-rotation">100%</output></label>
+        <input id="camera-rotation" type="range" min="40" max="180" step="10" value="100" />
+        <label for="camera-zoom">휠 확대 속도<output id="camera-zoom-value" for="camera-zoom">100%</output></label>
+        <input id="camera-zoom" type="range" min="40" max="180" step="10" value="100" />
+        <p>왼쪽 드래그로 이동하고 오른쪽 드래그로 회전합니다. <kbd>F</kbd>를 누르면 화면에 다시 맞춥니다.</p>
+      </div>
     </section>
     <aside class="controls" aria-label="카메라 조작">
       <button type="button" class="glass icon" id="north" title="북쪽을 위로 (N)" aria-label="북쪽을 위로" hidden>
         <span id="needle" aria-hidden="true">N<svg viewBox="0 0 16 24">
           <path fill="#ff827d" d="M8 0 15 12H1Z" /><path fill="#e7f0ff" d="M8 24 1 12H15Z" />
         </svg></span>
+      </button>
+      <button type="button" class="glass icon" id="frame-subject" title="현재 장면 맞추기 (F)" aria-label="현재 장면 맞추기" aria-keyshortcuts="F">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4m0 8v4a1 1 0 0 1-1 1h-4m-8 0H4a1 1 0 0 1-1-1v-4"/>
+          <circle cx="12" cy="12" r="3.5"/>
+        </svg>
       </button>
       <button
         type="button"
@@ -265,15 +282,17 @@
       <p>사진과 <a href="./guide.html#contribute">기여 요청문</a>을 AI에 보내세요. 넓은 풍경도 GitHub 로그인 없이 기여할 수 있습니다.</p>
       <dl>
         <dt>이동</dt>
-        <dd>왼쪽 버튼이나 한 손가락으로 드래그 · 방향키</dd>
+        <dd>왼쪽 드래그 · 한 손가락 · WASD · 방향키</dd>
         <dt>회전</dt>
-        <dd>오른쪽 버튼으로 드래그 · Shift 또는 Ctrl을 누르고 드래그 · 두 손가락으로 돌리기</dd>
+        <dd>오른쪽 드래그 · Q / E · 두 손가락으로 돌리기</dd>
         <dt>기울기</dt>
-        <dd>사선 보기에서 오른쪽 버튼으로 위아래 드래그 · 각도 표시를 누르면 초기화</dd>
-        <dt>방향 조절</dt>
-        <dd>Q / E로 회전 · Shift + 방향키로 회전과 기울기 조절 · N으로 북쪽 정렬</dd>
+        <dd>사선 보기에서 오른쪽 위아래 드래그 · Shift + ↑ / ↓</dd>
+        <dt>빠른 이동</dt>
+        <dd>Shift + WASD</dd>
+        <dt>시점 복귀</dt>
+        <dd>F로 장면 맞춤 · N으로 각도 초기화</dd>
         <dt>확대 · 축소</dt>
-        <dd>휠, 두 손가락으로 확대, + / −</dd>
+        <dd>커서 위치에서 휠 · 두 손가락 · + / −</dd>
         <dt>지역 탐색</dt>
         <dd>지구 위에서 지형과 건물 확대</dd>
         <dt>좌표 확인</dt>

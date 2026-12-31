@@ -88,3 +88,20 @@ test('all turn pages are registered pixel-only WebPs with matching dimensions an
     assert.ok(data.length<2*1024*1024);
   }
 });
+
+test('scrubbing uses one overview and fetches the settled angle at full resolution',async()=>{
+  const paths=[];
+  const cache=createTurnCache(()=>{},async url=>{paths.push(url);return {}});
+  cache(turnFrame(sinchon,lobby,0,0),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const angle of [15,30,70,90,120,180]){
+    const frame=turnFrame(sinchon,lobby,angle,0);
+    assert.equal(cache(frame,true,true).columns,12);
+  }
+  assert.equal(paths.length,1);
+  const final=turnFrame(sinchon,lobby,180,0);
+  cache(final,true,false);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(cache(final).columns,2);
+  assert.equal(paths.length,2);
+});
