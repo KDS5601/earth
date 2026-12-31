@@ -1,4 +1,4 @@
-import { previewVersion, terrainTiles } from './sites.js?v=palace2b-fb25a6f';
+import { previewVersion, terrainTiles } from './sites.js?v=streets-6d57813';
 
 // A fixed GPU working set, indexed by a tiny page table. Pixel data stays
 // inside the globe material. The browser never requests editable scene files.

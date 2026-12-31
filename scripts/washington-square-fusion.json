@@ -1,0 +1,19 @@
+{
+  "lat": 40.731235,
+  "lon": -73.997102,
+  "km": 0.32,
+  "select": [
+    {
+      "modelId": "ground-1307312350-1060028980-400000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "us-nyc-fifth-avenue-washington-square-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "us-nyc-washington-square-arch",
+      "baseVersion": 1
+    }
+  ]
+}

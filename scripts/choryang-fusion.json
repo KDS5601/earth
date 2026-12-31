@@ -1,0 +1,19 @@
+{
+  "lat": 35.114898,
+  "lon": 129.03919,
+  "km": 0.32,
+  "select": [
+    {
+      "modelId": "ground-1251148980-3090391900-620000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-busan-jungang-daero-195beon-gil-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-busan-choryang-chinatown-gate",
+      "baseVersion": 1
+    }
+  ]
+}
