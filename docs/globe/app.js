@@ -1,7 +1,7 @@
 import { bindCameraKeys, cameraKey } from './navigation.js?v=camera1';
-import { sites, siteAt, siteFocus } from './sites.js?v=palace2b-fb25a6f';
+import { sites, siteAt, siteFocus } from './sites.js?v=streets-6d57813';
 import { regionCards, regionRoute, sampleRegions } from './regions.js?v=jun6-ae0d8cd';
-import { createGlobe, lowLimit } from './engine.js?v=camera1';
+import { createGlobe, lowLimit } from './engine.js?v=streets-6d57813';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -13,7 +13,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=palace2b-fb25a6f';
+import { places, searchPlaces } from './places.js?v=streets-6d57813';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -313,6 +313,7 @@ function drawLabels() {
   hide('site-stop', !stops);
   hide('park-note', !inPark && !stops);
   hide('site-credit', !active?.osm);
+  hide('site-sources', !active?.streetSources);
   if (inPark || stops) {
     const note = inPark ? '서울함 앞갑판 · 공원 대표 위치 · 배치 추정' :
       active.roadsOnly ? '도로 중심선과 폭을 추정했습니다. 주변 건물은 표시하지 않습니다.' :
@@ -512,6 +513,7 @@ function shuffleScenes() {
   const chosen = sampleRegions(cards, previousCards);
   previousCards = chosen;
   hide('scene-credit', !chosen.some(card => card.osm));
+  hide('scene-sources', !chosen.some(card => sites.some(s => s.streetSources && s.name === card.place)));
   $('scene-grid').replaceChildren(...chosen.map(card => {
     const button = document.createElement('button');
     button.type = 'button';

@@ -77,6 +77,31 @@ test('the Geunjeongjeon throne cutaway excludes the Sajeongjeon throne', async()
   }
 });
 
+test('Choryang and Washington Square keep the road and ground in the area view and isolate the facade', async () => {
+  for (const [id, query, roadStop, buildingPart, pavingPart, count] of [
+    ['choryang', '중앙대로195번길', 'jungang-195', 'hangul', 'stripes', 7],
+    ['washington-square', 'Fifth Avenue', 'fifth-avenue', 'coffers', 'paving-seams', 8],
+  ]) {
+    const road = searchPlaces(query)[0];
+    assert.equal(road.site.id, id);
+    assert.equal(road.stop.id, roadStop);
+    assert.equal(regionRoute('#'+id+'/'+roadStop, sites).stop, road.stop);
+    const record = state.regions[id];
+    const {select} = await load(record.selection);
+    const [ground] = Object.keys(record.groundControls);
+    const patch = record.groundControls[ground];
+    assert.equal(new Set(patch.keys).size, count);
+    assert.deepEqual(select.find(p => p.modelId === ground), {modelId:ground, baseVersion:patch.version});
+    const roadId = Object.keys(record.models).find(name => name.endsWith('-road'));
+    assert.equal(searchPlaces(roadId)[0].stop.id, roadStop);
+    const [[cut, , include, exclude]] = await load('scripts/'+record.sections);
+    const visible = key => new RegExp('^(?:'+include+')').test(key) && !new RegExp(exclude).test(key);
+    assert.ok(visible(buildingPart));
+    assert.ok(!visible(roadId) && !visible(pavingPart));
+    assert.ok(regionRoute('#'+id+'/'+cut, sites).stop.cut);
+  }
+});
+
 test('palace detail views select their own hall and retain the courtyard-facing gate', async () => {
   const rows = await load('scripts/gyeongbokgung-sections.json');
   const cases = [

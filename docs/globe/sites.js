@@ -1,7 +1,7 @@
 import { WGS84 } from './geo.js?v=surface1';
 import { park } from './park.js?v=ship2';
 import { sinchon } from './regions.js?v=jun6-ae0d8cd';
-import { registered } from './registered.js?v=palace2b-fb25a6f';
+import { registered } from './registered.js?v=streets-6d57813';
 
 // Orthographic tile sheets. Offsets are metres in each site's own XY frame.
 // A local site contributes pixels only where its alpha channel has coverage.

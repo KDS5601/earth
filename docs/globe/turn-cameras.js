@@ -413,5 +413,35 @@ export const cameras = {
     "phra-lan-road": {
       "side": 696
     }
+  },
+  "choryang": {
+    "area": {
+      "side": 154.7,
+      "revision": "6d57813880d04bc0f2488677cd05b98131130eec"
+    },
+    "chinatown-gate": {
+      "side": 46
+    },
+    "jungang-195": {
+      "side": 250
+    },
+    "gate-front": {
+      "side": 15.0703
+    }
+  },
+  "washington-square": {
+    "area": {
+      "side": 202.8,
+      "revision": "6d57813880d04bc0f2488677cd05b98131130eec"
+    },
+    "washington-arch": {
+      "side": 88
+    },
+    "fifth-avenue": {
+      "side": 256
+    },
+    "arch-front": {
+      "side": 31.9646
+    }
   }
 };
