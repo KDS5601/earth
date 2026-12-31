@@ -17,15 +17,15 @@
     },
     {
       "modelId": "kr-seoul-gyeongbokgung-geunjeongjeon",
-      "baseVersion": 1
+      "baseVersion": 2
     },
     {
       "modelId": "kr-seoul-gyeongbokgung-geunjeongmun",
-      "baseVersion": 1
+      "baseVersion": 2
     },
     {
       "modelId": "kr-seoul-gyeongbokgung-gyeonghoeru",
-      "baseVersion": 1
+      "baseVersion": 2
     },
     {
       "modelId": "kr-seoul-gyeongbokgung-gyeonghoeru-bridge-road",
@@ -33,7 +33,7 @@
     },
     {
       "modelId": "kr-seoul-gyeongbokgung-sajeongjeon",
-      "baseVersion": 1
+      "baseVersion": 2
     }
   ]
 }

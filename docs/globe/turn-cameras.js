@@ -158,7 +158,7 @@ export const cameras = {
   "gyeongbokgung": {
     "area": {
       "side": 366.6,
-      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+      "revision": "fb25a6fb7408c34fb97e6b4368d9be791cedb036"
     },
     "geunjeongjeon": {
       "side": 152
@@ -182,25 +182,89 @@ export const cameras = {
       "side": 108
     },
     "gate": {
-      "side": 124.5025
+      "side": 124.5395
     },
     "throne": {
-      "side": 38.3001
+      "side": 39.3771
     },
     "hall": {
       "side": 39.0427
     },
     "pavilion": {
-      "side": 72.6808
+      "side": 72.69
     },
     "bridge": {
-      "side": 13.6494
+      "side": 15.0765
     },
     "council": {
       "side": 26.5915
     },
     "council-ceiling": {
       "side": 27.5747
+    },
+    "eaves": {
+      "side": 50.6096
+    },
+    "pavilion-base": {
+      "side": 66.0073
+    },
+    "court-wings": {
+      "side": 107.8059,
+      "tilt": 84
+    },
+    "hall-corner": {
+      "side": 58.0311,
+      "tilt": 96
+    },
+    "hall-tablet": {
+      "side": 41.3437
+    },
+    "hall-lettering": {
+      "side": 5.6921,
+      "tilt": 96
+    },
+    "hall-doors": {
+      "side": 57.2845,
+      "tilt": 96
+    },
+    "canopy": {
+      "side": 13.344
+    },
+    "lanterns": {
+      "side": 15.8695
+    },
+    "gate-lattice": {
+      "side": 18.5137,
+      "tilt": 84
+    },
+    "gate-doors": {
+      "side": 34.0257
+    },
+    "pavilion-south": {
+      "side": 74.4021,
+      "tilt": 84
+    },
+    "pavilion-sign": {
+      "side": 5.1115
+    },
+    "pavilion-east": {
+      "side": 56.5624
+    },
+    "bridge-stone": {
+      "side": 14.2554
+    },
+    "bridge-finials": {
+      "side": 14.184
+    },
+    "pavilion-ceiling": {
+      "side": 46.9392
+    },
+    "council-screen": {
+      "side": 7.2997,
+      "tilt": 84
+    },
+    "council-desk": {
+      "side": 5.1948
     },
     "residence": {
       "side": 45.4471,
@@ -221,7 +285,7 @@ export const cameras = {
       "tilt": 96
     },
     "gate-tiles": {
-      "side": 33.0087,
+      "side": 33.0425,
       "tilt": 84
     },
     "fret": {

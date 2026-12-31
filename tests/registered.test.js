@@ -76,3 +76,24 @@ test('the Geunjeongjeon throne cutaway excludes the Sajeongjeon throne', async()
     assert.doesNotMatch('royal-throne-eoja',include);
   }
 });
+
+test('palace detail views select their own hall and retain the courtyard-facing gate', async () => {
+  const rows = await load('scripts/gyeongbokgung-sections.json');
+  const cases = [
+    ['canopy', 'throne-canopy-inlays', 'council-seat-insets'],
+    ['council-screen', 'council-screen-joins', 'throne-screen-crest'],
+    ['bridge-stone', 'bridge-lion-bases', 'court-east-joints'],
+    ['gate-tiles', 'geunjeongmun-window-grilles', 'hall-lattice-stiles'],
+    ['hall-corner', 'hall-hip-bands', 'pav-east-flowers'],
+  ];
+  for (const [id, key, unrelated] of cases) {
+    const row = rows.find(([name]) => name === id);
+    const [, label, include, exclude, yaw] = row;
+    const selected = part => new RegExp('^(?:' + include + ')').test(part) &&
+      !(exclude && new RegExp(exclude).test(part));
+    assert.ok(selected(key), key);
+    assert.ok(!selected(unrelated), unrelated);
+    assert.equal(searchPlaces(label)[0].stop.id, id);
+    if (id === 'gate-tiles') assert.ok(Math.cos(yaw * Math.PI / 180) < 0);
+  }
+});

@@ -82,18 +82,18 @@
       }
     },
     "gyeongbokgung": {
-      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
-      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "revision": "fb25a6fb7408c34fb97e6b4368d9be791cedb036",
+      "tree": "f9ced6bc34a5c1a7a841bbc285d02854d01cf07d",
       "models": {
         "kr-seoul-gyeongbokgung-eodo-road": 1,
         "kr-seoul-gyeongbokgung-gangnyeongjeon": 1,
-        "kr-seoul-gyeongbokgung-geunjeongjeon": 1,
-        "kr-seoul-gyeongbokgung-geunjeongmun": 1,
-        "kr-seoul-gyeongbokgung-gyeonghoeru": 1,
+        "kr-seoul-gyeongbokgung-geunjeongjeon": 2,
+        "kr-seoul-gyeongbokgung-geunjeongmun": 2,
+        "kr-seoul-gyeongbokgung-gyeonghoeru": 2,
         "kr-seoul-gyeongbokgung-gyeonghoeru-bridge-road": 1,
-        "kr-seoul-gyeongbokgung-sajeongjeon": 1
+        "kr-seoul-gyeongbokgung-sajeongjeon": 2
       },
-      "inputSha256": "7be490aa1b2c9b6267494a36ca524285ffbdac277632dd34e5edfb6d11f0629c",
+      "inputSha256": "49e008f6dc9cc3ec1d74b572a1f8f37d08c4e08d253bd7fee22c40462ea92a9e",
       "generatedFinishes": {
         "stone": "cb33a650b7b409146874c76668147866a0f7e738c8f2dc5350a8b7544ce01334",
         "timber": "5e43cb5fb3482ec00330ed83c14669ea6bb22a681fff63ea73de3710b97f5b38"
