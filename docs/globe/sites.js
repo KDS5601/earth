@@ -1,7 +1,7 @@
 import { WGS84 } from './geo.js?v=surface1';
 import { park } from './park.js?v=ship2';
 import { sinchon } from './regions.js?v=jun6-ae0d8cd';
-import { registered } from './registered.js?v=palace2-fb25a6f';
+import { registered } from './registered.js?v=palace2b-fb25a6f';
 
 // Orthographic tile sheets. Offsets are metres in each site's own XY frame.
 // A local site contributes pixels only where its alpha channel has coverage.
@@ -13,6 +13,12 @@ export const sites = [
   sinchon,
   ...registered,
 ];
+// A revised cut can use the same model source with a different visible selection.
+export function previewVersion(id, cut, source) {
+  const selection = sites.find(site => site.id === id)?.cutVersions?.[cut];
+  return selection ? source + '-' + selection : source;
+}
+
 const rad = Math.PI/180;
 export const wrap = (x) => ((x+540)%360+360)%360-180;
 export function offset(site,lat,lon) {

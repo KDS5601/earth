@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {sites, sheetFor, siteAt, siteFocus, frameFor} from '../docs/globe/sites.js';
+import {sites, previewVersion, sheetFor, siteAt, siteFocus, frameFor} from '../docs/globe/sites.js';
 import {regionCards, regionRoute} from '../docs/globe/regions.js';
 import {registered} from '../docs/globe/registered.js';
 import {searchPlaces} from '../docs/globe/places.js';
@@ -95,5 +95,20 @@ test('palace detail views select their own hall and retain the courtyard-facing 
     assert.ok(!selected(unrelated), unrelated);
     assert.equal(searchPlaces(label)[0].stop.id, id);
     if (id === 'gate-tiles') assert.ok(Math.cos(yaw * Math.PI / 180) < 0);
+  }
+});
+
+test('the Gyeonghoeru walkway and masonry never share a cutaway depth plane', async () => {
+  const rows = await load('scripts/gyeongbokgung-sections.json');
+  for (const [id,, include, exclude] of rows) {
+    const selected = part => new RegExp('^(?:' + include + ')').test(part) &&
+      !(exclude && new RegExp(exclude).test(part));
+    const road = selected('kr-seoul-gyeongbokgung-gyeonghoeru-bridge-road');
+    const version = previewVersion('gyeongbokgung', id, 'source');
+    if (['pavilion', 'bridge-stone', 'bridge'].includes(id)) assert.match(version, /^source-[a-f0-9]+$/);
+    const stone = selected('central-bridge-deck');
+    assert.ok(!(stone && road), id);
+    if (id === 'bridge') assert.ok(road);
+    if (['bridge-stone', 'bridge-finials', 'pavilion', 'pavilion-base'].includes(id)) assert.ok(stone, id);
   }
 });

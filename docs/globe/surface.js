@@ -1,4 +1,4 @@
-import { terrainTiles } from './sites.js?v=palace2-fb25a6f';
+import { previewVersion, terrainTiles } from './sites.js?v=palace2b-fb25a6f';
 
 // A fixed GPU working set, indexed by a tiny page table. Pixel data stays
 // inside the globe material. The browser never requests editable scene files.
@@ -184,7 +184,7 @@ export function createPages(gl,u,redraw){
     const queue=[],base=[];
     if(frame){
       const {origin,dx,dy,site,extent}=frame;
-      const version='?v='+(site.revision ?? 'daylight1');
+      const version='?v='+previewVersion(site.id,site.cut,site.revision ?? 'daylight1');
       gl.uniform1f(u('siteSide'),site.side);
       gl.uniform2fv(u('siteOrigin'),origin);
       gl.uniform2fv(u('siteDx'),dx);

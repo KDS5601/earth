@@ -1,5 +1,5 @@
-import { offset, siteFocus, wrap } from './sites.js?v=palace2-fb25a6f';
-import { cameras, revision } from './turn-cameras.js?v=palace2-fb25a6f';
+import { offset, previewVersion, siteFocus, wrap } from './sites.js?v=palace2b-fb25a6f';
+import { cameras, revision } from './turn-cameras.js?v=palace2b-fb25a6f';
 
 export const pageCounts = [18, 9, 9];
 const rad = Math.PI / 180;
@@ -66,7 +66,8 @@ export function createTurnCache(redraw, load = async url => {
     }
     if (pending.has(key) || pending.size>=3 || failed.get(key)>Date.now()) return null;
     pending.add(key);
-    const version = cameras[key.split('/')[0]]?.area?.revision ?? revision;
+    const [id, view] = key.split('/');
+    const version = previewVersion(id, view, cameras[id]?.area?.revision ?? revision);
     const path = new URL('../previews/turns/'+key+'.webp?v='+version,import.meta.url);
     load(path.href).then(image=>{
       cache.set(key,image);

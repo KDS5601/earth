@@ -194,7 +194,7 @@ export const cameras = {
       "side": 72.69
     },
     "bridge": {
-      "side": 15.0765
+      "side": 13.6494
     },
     "council": {
       "side": 26.5915

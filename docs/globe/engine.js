@@ -1,6 +1,6 @@
-import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=palace2-fb25a6f';
-import { tileShader, createPages } from './surface.js?v=palace2-fb25a6f';
-import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=palace2-fb25a6f';
+import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=palace2b-fb25a6f';
+import { tileShader, createPages } from './surface.js?v=palace2b-fb25a6f';
+import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=palace2b-fb25a6f';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=pan1';
 

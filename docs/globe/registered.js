@@ -54,6 +54,7 @@ export const registered = [
   },
   {
     id: "gyeongbokgung",
+    cutVersions: {"pavilion":"fb07bc5df","bridge":"7df13dd7c","bridge-stone":"b05cfef64"},
     lat: 37.57852,
     lon: 126.976946,
     area: "근정전과 경회루 일대",
@@ -82,7 +83,7 @@ export const registered = [
       {"id":"throne","name":"근정전 어좌와 닫집","cut":true,"yaw":-28,"tilt":78,"side":39.3771,"target":[2.1876,4.24916,0],"height":54.73},
       {"id":"hall","name":"근정전 기둥과 천장","cut":true,"yaw":24,"tilt":115,"side":39.0427,"target":[4.6952,0.93728,0],"height":54.27},
       {"id":"pavilion","name":"경회루 돌기둥과 석교","cut":true,"yaw":68,"tilt":75,"side":60.0171,"target":[87.19599,127.25682,0],"height":83.42},
-      {"id":"bridge","name":"경회루 석교 보행축","cut":true,"yaw":-18,"tilt":52,"side":15.0765,"target":[-100.16743,103.6473,0],"height":20.96},
+      {"id":"bridge","name":"경회루 석교 보행축","cut":true,"yaw":-18,"tilt":52,"side":13.6494,"target":[-99.71284,103.78175,0],"height":18.97},
       {"id":"council","name":"사정전 어좌","cut":true,"yaw":-14,"tilt":76,"side":25.7723,"target":[-9.74483,60.13392,0],"height":35.82},
       {"id":"council-ceiling","name":"사정전 천장과 공포","cut":true,"yaw":27,"tilt":123,"side":27.5747,"target":[32.09689,51.77683,0],"height":38.33},
       {"id":"eaves","name":"근정전 처마 아래 공포","cut":true,"yaw":-46,"tilt":116,"side":50.6096,"target":[0.76657,4.5915,0],"height":70.35},
