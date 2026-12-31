@@ -1,6 +1,7 @@
+import { bindCameraKeys, cameraKey } from './navigation.js?v=camera1';
 import { sites, siteAt, siteFocus } from './sites.js?v=palace2b-fb25a6f';
 import { regionCards, regionRoute, sampleRegions } from './regions.js?v=jun6-ae0d8cd';
-import { createGlobe, lowLimit } from './engine.js?v=palace2b-fb25a6f';
+import { createGlobe, lowLimit } from './engine.js?v=camera1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -487,8 +488,9 @@ function paint() {
   const heading = earth.heading();
   hide('north', Math.abs(heading) < 0.1);
   $('needle').style.transform = 'rotate(' + heading + 'deg)';
-  $('altitude').textContent = distanceLabel(earth.height());
-  $('zoom-in').disabled = earth.height() <= lowLimit;
+  const optical = earth.magnification();
+  $('altitude').textContent = distanceLabel(earth.height()) + (optical > 1.01 ? ' · ' + optical.toFixed(1) + '×' : '');
+  $('zoom-in').disabled = !earth.canZoomIn();
   $('zoom-out').disabled = earth.height() > 79990000;
 }
 function resetView() {
@@ -533,7 +535,46 @@ function shuffleScenes() {
   }));
 }
 
+function frameSubject() {
+  const route = regionRoute(location.hash,sites);
+  const site = route?.site ?? earth.site();
+  if (!site || measuring) return earth.recenter();
+  const stop = route?.stop ?? (site.stops?.includes(selectedStop) ? selectedStop : null);
+  showPoint(null);
+  const view = stop?.cut || earth.sloped() || !earth.site() ? 'slope' : 'plan';
+  earth.visit(site, view, !stop && Boolean(site.overview), stop);
+}
+
+function bindCameraSettings() {
+  const widgets = { rotation:$('camera-rotation'), zoom:$('camera-zoom') };
+  const storageKey = 'earth.camera.v1';
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+  function apply(save) {
+    const values = {};
+    for (const [key,input] of Object.entries(widgets)) {
+      values[key] = input.valueAsNumber / 100;
+      $(input.id+'-value').textContent = input.value+'%';
+    }
+    earth.setControls(values);
+    if (save) {
+      try { localStorage.setItem(storageKey,JSON.stringify(values)); } catch {}
+    }
+  }
+  for (const [key,input] of Object.entries(widgets)) {
+    if (Number.isFinite(saved?.[key])) input.value = saved[key] * 100;
+    input.oninput = () => apply(true);
+  }
+  $('camera-defaults').onclick = () => {
+    for (const input of Object.values(widgets)) input.value = input.defaultValue;
+    apply(true);
+  };
+  apply(false);
+}
+
 function bindControls() {
+  bindCameraSettings();
+  $('frame-subject').onclick = frameSubject;
   $('open-exhibits').onclick = () => gallery.show();
   $('evidence-toggle').onclick = () => toggleEvidence($('evidence-toggle').getAttribute('aria-pressed')!=='true');
   $('open-scenes').onclick = () => {
@@ -580,8 +621,8 @@ function bindControls() {
   };
   $('north').onclick = () => earth.turn(0);
   $('home').onclick = resetView;
-  $('zoom-in').onclick = () => earth.zoom(0.48);
-  $('zoom-out').onclick = () => earth.zoom(2.05);
+  $('zoom-in').onclick = () => earth.zoom(.75);
+  $('zoom-out').onclick = () => earth.zoom(4/3);
   $('layers-toggle').onclick = () => {
     closeSearch();
     const panel = $('layers-panel');
@@ -660,28 +701,26 @@ function bindControls() {
     if (!e.target.closest('#finder')) closeSearch();
     if (!e.target.closest('#layers-toggle,#layers-panel')) closeLayers();
   });
+  const blocked = target =>
+    $('help').open || $('scenes').open || $('exhibits').open ||
+    target?.closest?.('input, textarea, select, [contenteditable]');
+  bindCameraKeys(document, {
+    blocked,
+    size: () => Math.min(w,h),
+    move: ({x,y,turn}) => earth.nudge(x,y,turn),
+  });
   document.addEventListener('keydown', (e) => {
-    if (
-      $('help').open ||
-      $('scenes').open ||
-      $('exhibits').open ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.altKey ||
-      e.target.closest?.('input, textarea, select, [contenteditable]') ||
-      e.isComposing
-    )
-      return;
-    const k = e.key.toLowerCase();
-    const arrow = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
+    if (blocked(e.target) || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const k = cameraKey(e);
+    const arrow = { arrowup: [0,-1], arrowdown: [0,1], arrowleft: [-1,0], arrowright: [1,0] }[k];
     if (arrow) {
       e.preventDefault();
       const step = Math.min(36, Math.min(w, h) * 0.05);
-      if (!e.shiftKey) earth.nudge(arrow[0] * step, arrow[1] * step);
+      if (!e.shiftKey) earth.nudge(-arrow[0]*step,-arrow[1]*step);
       else if (arrow[0]) earth.turn(arrow[0] * 10);
       else earth.tilt(arrow[1]);
     } else if (k === 'n') earth.turn(0);
-    else if (k === 'q' || k === 'e') earth.turn(k === 'q' ? -10 : 10);
+    else if (k === 'f' && !e.repeat) frameSubject();
     else if (k === 'escape') {
       if (!$('layers-panel').hidden) closeLayers();
       else if (!search.hidden) closeSearch();
@@ -692,8 +731,8 @@ function bindControls() {
       ans.focus();
     } else if (k === 'h') resetView();
     else if (k === 'm') toggleMeasure(!measuring);
-    else if (k === '+' || k === '=') earth.zoom(0.48);
-    else if (k === '-') earth.zoom(2.05);
+    else if (k === '+' || k === '=') earth.zoom(.75);
+    else if (k === '-') earth.zoom(4/3);
   });
 }
 function followSceneLink() {

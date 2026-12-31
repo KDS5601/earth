@@ -1,8 +1,11 @@
 import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=palace2b-fb25a6f';
 import { tileShader, createPages } from './surface.js?v=palace2b-fb25a6f';
-import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=palace2b-fb25a6f';
+import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=camera1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
-import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=pan1';
+import {
+  bindGlobeInput, cameraFrame, cutFit, cutOffset, orbit, position, rotationStep,
+  screenOffset, wheelFactor, zoomOffset, zoomStep,
+} from './navigation.js?v=camera1';
 
 const rad = Math.PI / 180, radius = WGS84.a;
 
@@ -144,7 +147,12 @@ export async function createGlobe({ paint, onClick, onMove }) {
     turnInfo = null,
     preferred = 'plan',
     angled = false,
-    vertical = 1;
+    vertical = 1,
+    tiltTravel = 0,
+    rotating = false,
+    settleTimer,
+    zooming = null;
+  const controls = { rotation: 1, zoom: 1 };
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const resolveTurn = createTurnCache(redraw);
   let autoFit = true;
@@ -154,13 +162,31 @@ export async function createGlobe({ paint, onClick, onMove }) {
   const globeVisible = () => h > 3100000;
   const heading = () => angled ? 0 : roll;
   const angle = () => angled && activeSheet ? activeSheet.yaw : heading();
+  // h is the visible range. At the 5 m ground limit, magnify small details
+  // optically without moving the WGS84 eye inside the ellipsoid.
+  const altitude = () => Math.max(lowLimit,h);
+  const cutSide = () => section?.side ?? activeSheet?.side;
+  const cutMinimum = side => clamp(side * .29, .65, lowLimit);
+  const minimum = () => activeSheet?.cut ? cutMinimum(cutSide()) : lowLimit;
   function updateCamera() {
-    shift = screenOffset(shift.x,shift.y,width,height,h);
-    camera = cameraFrame({lat,lon,h,roll:angle(),vertical,focal,
+    shift = activeSheet?.cut
+      ? cutOffset(shift, width, height, cutSide() * focal / h)
+      : screenOffset(shift.x,shift.y,width,height,h);
+    camera = cameraFrame({lat,lon,h:altitude(),roll:angle(),vertical,focal:focal*altitude()/h,
       x:width/2+shift.x, y:height/2+shift.y});
   }
   function render(time) {
     raf = 0;
+    if (zooming) {
+      const { target, point, last } = zooming;
+      const next = zoomStep(h, target, time-last, motion.matches);
+      zoomAt(next, point);
+      if (next === target) zooming = null;
+      else {
+        zooming.last = time;
+        redraw();
+      }
+    }
     if (flight) {
       const t = clamp((time - flight.start) / flight.duration, 0, 1),
         s = t * t * (3 - 2 * t),
@@ -169,10 +195,8 @@ export async function createGlobe({ paint, onClick, onMove }) {
       // Finish the geographic travel before diving through local scales.
       const pan = b.h < 1000 && a.h > 10000 ? 1 - (1-s)**4 : s;
       lat = a.lat + (b.lat - a.lat) * pan;
-      if (!flight.keepFrame) {
-        shift = {x:a.x*(1-s),y:a.y*(1-s)};
-        roll = a.roll*(1-s);
-      }
+      shift = {x:a.x*(1-s),y:a.y*(1-s)};
+      roll = a.roll*(1-s);
       lon = wrap(a.lon + wrap(b.lon - a.lon) * pan);
       h =
         Math.exp(Math.log(a.h) * (1 - s) + Math.log(b.h) * s) + flight.lift * Math.sin(s * Math.PI);
@@ -189,7 +213,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
       ? section : null;
     const original = sheetFor(site,stop);
     const desired = angled ? turnFrame(site,stop,bearing,pitch) : null;
-    const displayed = resolveTurn(desired, !flight && Boolean(activeSite));
+    const displayed = resolveTurn(desired, !flight && Boolean(activeSite), rotating);
     const sheet = displayed ? turnSheet(site,stop,original,displayed) : original;
     const frame = sheet ? frameFor(sheet,lat,lon,angled,groundWidth,groundHeight,heading()) : null;
     if (frame && displayed) frame.turn = displayed;
@@ -198,6 +222,10 @@ export async function createGlobe({ paint, onClick, onMove }) {
       row: displayed?.row ?? 0,
       loading: !desired.initial && (displayed?.index!==desired.index || displayed?.row!==desired.row || displayed?.columns===12),
     } : null;
+    if (activeSheet?.cut && !frame?.site.cut) {
+      shift = {x:0,y:0};
+      if (h < lowLimit && !flight) h = lowLimit;
+    }
     activeSheet = frame?.site || null;
     activeSite = frame ? site : null;
     vertical = angled ? 1 / Math.cos(sheet.tilt * rad) : 1;
@@ -223,6 +251,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     return viewHeight(width, height, fovy);
   }
   function resize() {
+    const oldFocal = focal;
     width = canvas.parentElement.clientWidth || innerWidth;
     height = canvas.parentElement.clientHeight || innerHeight;
     fovy = 2 * Math.atan(Math.tan(24 * rad) * Math.max(1, height / width));
@@ -231,18 +260,26 @@ export async function createGlobe({ paint, onClick, onMove }) {
     canvas.width = width * dpi;
     canvas.height = height * dpi;
     if (autoFit) h = fitHeight();
+    else if (activeSheet?.cut && oldFocal) {
+      shift.x *= focal/oldFocal;
+      shift.y *= focal/oldFocal;
+    }
     redraw();
   }
   const project = (p,margin) => camera?.project(p,margin) ?? null;
   const pick = (x,y) => camera?.pick(x,y) ?? null;
-  function flyTo(p, seconds = 1.15, keepFrame = false) {
+  function stopMotion() {
+    flight = null;
+    zooming = null;
+  }
+  function flyTo(p, seconds = 1.15, floor = lowLimit) {
+    stopMotion();
     autoFit = false;
     onMove(null);
-    const goal = { lat: p.lat, lon: wrap(p.lon), h: clamp(p.height, lowLimit, MAX_HEIGHT) };
+    const goal = { lat: p.lat, lon: wrap(p.lon), h: clamp(p.height, floor, MAX_HEIGHT) };
     const travel = Math.hypot(p.lat - lat, wrap(p.lon - lon) * Math.cos(lat * rad));
     flight = {
       from: { lat, lon, h, roll, ...shift },
-      keepFrame,
       to: goal,
       start: performance.now(),
       duration: Math.max(1, motion.matches ? 1 : seconds * 1000),
@@ -257,15 +294,21 @@ export async function createGlobe({ paint, onClick, onMove }) {
     onMove(null);
     redraw();
   }
-  function rotateLocal(degrees, elevation=0) {
+  function rotateLocal(degrees, elevation=0, continuous=false) {
     if (angled) {
       bearing = wrap(bearing - degrees);
       pitch = clamp(pitch + elevation,-1,1);
+      clearTimeout(settleTimer);
+      rotating = continuous && !motion.matches;
+      if (rotating) settleTimer = setTimeout(() => { rotating = false; redraw(); }, 105);
     } else {
       roll = wrap(roll + degrees);
     }
   }
   function resetAngles() {
+    clearTimeout(settleTimer);
+    rotating = false;
+    tiltTravel = 0;
     bearing = 0;
     pitch = 0;
     roll = 0;
@@ -278,64 +321,96 @@ export async function createGlobe({ paint, onClick, onMove }) {
     lat = point.lat2;
     lon = point.lon2;
   }
-  function drag(from,to,action = 'pan') {
+  function translate(dx,dy) {
+    if (globeVisible() || activeSheet?.cut) shift = {x:shift.x+dx, y:shift.y+dy};
+    else moveSurface(dx,dy);
+  }
+  function drag(from,to,action) {
     const dx = to.x-from.x, dy = to.y-from.y;
     if (action === 'pan') {
-      if (globeVisible()) shift = {x:shift.x+dx, y:shift.y+dy};
-      else moveSurface(dx,dy);
+      translate(dx,dy);
     } else if (globeVisible()) {
-      ({lat,lon,roll} = orbit(camera,from,to,h/focal));
+      const target = {x:from.x+dx*controls.rotation, y:from.y+dy*controls.rotation};
+      ({lat,lon,roll} = orbit(camera,from,target,h/focal));
     } else {
-      rotateLocal(dx*360/Math.min(900,width*1.25),-dy/Math.min(130,height*.2));
+      const step = rotationStep(dx,dy,tiltTravel,width,height,controls.rotation);
+      tiltTravel = step.remainder;
+      rotateLocal(step.degrees,step.elevation,true);
     }
     changed();
   }
   function gesture(from,to,ratio,twist) {
-    const next = clamp(h*ratio,lowLimit,MAX_HEIGHT);
-    if (globeVisible()) {
-      // Keep the two-finger midpoint fixed as the projected disc scales and turns.
+    const next = clamp(h*ratio,minimum(),MAX_HEIGHT);
+    if (activeSheet?.cut) {
+      shift = zoomOffset(shift, relative(from), relative(to), h/next);
+      rotateLocal(twist,0,true);
+    } else if (globeVisible()) {
       const scale = Math.sqrt(h*(2*radius+h)/(next*(2*radius+next)));
       const c = scale*Math.cos(twist*rad), s = scale*Math.sin(twist*rad);
       const dx = camera.x-from.x, dy = camera.y-from.y;
       shift = {x:to.x-width/2+c*dx-s*dy, y:to.y-height/2+s*dx+c*dy};
       roll = wrap(roll+twist);
     } else {
-      moveSurface(to.x-from.x+(ratio-1)*(from.x-width/2),to.y-from.y+(ratio-1)*(from.y-height/2));
-      rotateLocal(twist);
+      const a=relative(from), b=relative(to);
+      moveSurface(b.x*next/h-a.x,b.y*next/h-a.y);
+      rotateLocal(twist,0,true);
     }
     h = next;
     changed();
   }
+  function relative(point) {
+    return {x:point.x-width/2,y:point.y-height/2};
+  }
+  function zoomAt(next, point) {
+    if (next === h) return;
+    const p = relative(point);
+    if (activeSheet?.cut) {
+      shift = zoomOffset(shift,p,p,h/next);
+    } else if (h < 6500) {
+      moveSurface(p.x*(next/h-1),p.y*(next/h-1));
+    } else {
+      // Reproject on the ellipsoid in both directions. A ray can miss the
+      // shrinking globe near its limb, in which case keep the current centre.
+      const anchor = pick(point.x,point.y);
+      h = next;
+      if (anchor) {
+        for (let i=0;i<3;i++) {
+          updateCamera();
+          const underneath = pick(point.x,point.y);
+          if (!underneath) break;
+          const dLat = anchor.lat-underneath.lat, dLon = wrap(anchor.lon-underneath.lon);
+          if (Math.abs(dLat)+Math.abs(dLon)<1e-9) break;
+          lat = clamp(lat+dLat,-90,90);
+          lon = wrap(lon+dLon);
+        }
+      }
+    }
+    h = next;
+  }
+  function zoom(factor,point=null) {
+    if (!camera || factor===1) return;
+    flight = null;
+    autoFit = false;
+    // A reversal should brake immediately even if a wheel burst is queued.
+    const prior = zooming && (zooming.target-h)*(factor-1)>0 ? zooming.target : h;
+    zooming = {
+      target: clamp(prior*factor,minimum(),MAX_HEIGHT),
+      point: point || {x:width/2,y:height/2},
+      last: zooming?.last ?? performance.now(),
+    };
+    onMove(null);
+    redraw();
+  }
   bindGlobeInput(canvas,{
-    start:() => { flight=null; },
+    start:() => { stopMotion(); tiltTravel=0; },
     drag, gesture,
     hover:p => onMove(p ? pick(p.x,p.y) : null),
     click:p => onClick(pick(p.x,p.y)),
   });
-  canvas.parentElement.parentElement.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      flight = null;
-      autoFit = false;
-      let before = pick(e.clientX, e.clientY);
-      if (h > 180 && h < 4500000) {
-        const nearby = siteAt({lat,lon},h*1.2);
-        const mark = nearby && project(nearby);
-        if (mark && Math.hypot(e.clientX-mark.x,e.clientY-mark.y)<32) before = nearby;
-      }
-      const delta = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? height : 1);
-      const next = clamp(h * Math.exp(clamp(delta * 0.002, -0.6, 0.6)), lowLimit, MAX_HEIGHT);
-      if (before && next < h) {
-        const weight = 1 - next / h;
-        lat = clamp(lat + (before.lat - lat) * weight, -90, 90);
-        lon = wrap(lon + wrap(before.lon - lon) * weight);
-      }
-      h = next;
-      changed();
-    },
-    { passive: false },
-  );
+  canvas.parentElement.parentElement.addEventListener('wheel',e=>{
+    e.preventDefault();
+    zoom(wheelFactor(e.deltaY,e.deltaMode,height,controls.zoom),{x:e.clientX,y:e.clientY});
+  }, {passive:false});
   resize();
   return {
     geod,
@@ -345,13 +420,25 @@ export async function createGlobe({ paint, onClick, onMove }) {
     flyTo,
     redraw,
     resize,
-    center: () => ({ lat, lon }),
+    center: () => activeSheet?.cut ? pick(width/2,height/2) ?? {lat,lon} : {lat,lon},
     screenCenter: () => ({x:camera.x,y:camera.y}),
     turnInfo: () => turnInfo,
     heading,
-    nudge(dx,dy) {
+    nudge(dx,dy,degrees=0) {
       if (!camera) return;
-      drag(camera,{x:camera.x+dx,y:camera.y+dy});
+      if (globeVisible() && (dx || dy)) {
+        // Keyboard travel follows the surface even when the disc is at its
+        // screen limit. Cap angular speed when zoomed far out into space.
+        const scale = Math.min(1, radius * focal / (h * Math.min(width,height)));
+        const to = {x:camera.x+dx*scale, y:camera.y+dy*scale};
+        ({lat,lon,roll} = orbit(camera,camera,to,h/focal));
+      } else if (dx || dy) translate(dx,dy);
+      if (degrees) rotateLocal(degrees,0,true);
+      changed();
+    },
+    setControls({rotation,zoom}) {
+      controls.rotation=rotation;
+      controls.zoom=zoom;
     },
     turn(degrees) {
       if (degrees) rotateLocal(degrees);
@@ -360,27 +447,35 @@ export async function createGlobe({ paint, onClick, onMove }) {
     },
     tilt(direction) {
       if (!turnInfo) return;
-      pitch = clamp(Math.round(pitch) + direction,-1,1);
+      rotateLocal(0,direction);
       changed();
     },
     site: () => activeSite,
     cut: () => activeSheet?.cut,
     sloped: () => angled,
     showEvidence: (value) => { evidence = value; redraw(); },
-    setView: (view) => { preferred = view; resetAngles(); redraw(); },
+    setView: (view) => { stopMotion(); preferred = view; resetAngles(); redraw(); },
     visit: (site, view = 'slope', fit = false, stop = site.stops?.[0]) => {
       preferred = view;
-      bearing = pitch = 0;
+      resetAngles();
       section = !fit && stop ? stop : null;
       const span = fit && view === 'slope' && site.overview?.span;
       const distance = span ? focal*Math.max(span[0]/width,span[1]/height) :
         fit ? (site.fitHeights?.[view] ?? (view === 'slope' ? 68 : 84)) : (stop?.height ?? site.approachHeight ?? 22);
-      const turnWidth = section?.cut && view==='slope' ? turnFrame(site,stop,0,0)?.side ?? 0 : 0;
-      const fitTurn = turnWidth*focal/width*1.08;
-      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height:Math.max(distance,fitTurn) },
-        activeSite?.id === site.id ? .48 : 1.6);
+      const detail = section?.cut && view==='slope';
+      const range = detail ? cutFit(stop.side,width,height,focal) : distance;
+      flyTo({ ...siteFocus(site,fit?view:null,stop,view), height:range },
+        activeSite?.id === site.id ? .32 : 1.25, detail ? cutMinimum(stop.side) : lowLimit);
     },
-    height: () => h,
+    recenter() {
+      stopMotion();
+      shift = {x:0,y:0};
+      resetAngles();
+      changed();
+    },
+    height: altitude,
+    magnification: () => altitude()/h,
+    canZoomIn: () => h > minimum() + 1e-6,
     home: () => {
       section = null;
       bearing = pitch = 0;
@@ -388,7 +483,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
       flyTo({ ...HOME, height: fitHeight() });
       autoFit = true;
     },
-    zoom: (factor) => flyTo({ lat, lon, height: h * factor }, 0.28, true),
+    zoom,
     fitSegment: (a, b) => flyTo(routeView(geod, a, b, fovy, width / height)),
     setLayer: (mode) => {
       gray = mode === 'gray';
