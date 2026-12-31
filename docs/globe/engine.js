@@ -2,7 +2,7 @@ import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=places
 import { tileShader, createPages } from './surface.js?v=places1';
 import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=places1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
-import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=orbit1';
+import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=pan1';
 
 const rad = Math.PI / 180, radius = WGS84.a;
 
@@ -132,7 +132,6 @@ export async function createGlobe({ paint, onClick, onMove }) {
   let camera,
     roll = 0,
     shift = {x:0, y:0},
-    dragMode = 'rotate',
     focal,
     fovy,
     gray = false,
@@ -279,9 +278,9 @@ export async function createGlobe({ paint, onClick, onMove }) {
     lat = point.lat2;
     lon = point.lon2;
   }
-  function drag(from,to,forcePan = false) {
+  function drag(from,to,action = 'pan') {
     const dx = to.x-from.x, dy = to.y-from.y;
-    if (forcePan || dragMode==='pan') {
+    if (action === 'pan') {
       if (globeVisible()) shift = {x:shift.x+dx, y:shift.y+dy};
       else moveSurface(dx,dy);
     } else if (globeVisible()) {
@@ -350,13 +349,9 @@ export async function createGlobe({ paint, onClick, onMove }) {
     screenCenter: () => ({x:camera.x,y:camera.y}),
     turnInfo: () => turnInfo,
     heading,
-    setDragMode(mode) {
-      dragMode = mode;
-      canvas.dataset.drag = mode;
-    },
-    nudge(dx,dy,pan) {
+    nudge(dx,dy) {
       if (!camera) return;
-      drag(camera,{x:camera.x+dx,y:camera.y+dy},pan);
+      drag(camera,{x:camera.x+dx,y:camera.y+dy});
     },
     turn(degrees) {
       if (degrees) rotateLocal(degrees);

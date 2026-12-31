@@ -125,9 +125,6 @@ svg {
   cursor: grab;
   outline: 0;
 }
-#map canvas[data-drag="pan"] {
-  cursor: move;
-}
 #map canvas:active {
   cursor: grabbing;
 }
@@ -498,28 +495,6 @@ fieldset input:focus-visible + span {
   height: var(--btn);
   width: var(--btn);
   border-radius: 50%;
-}
-#drag-modes {
-  display: grid;
-  gap: 3px;
-  padding: 3px;
-}
-#drag-modes button {
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11px;
-  line-height: 1.2;
-  font-weight: 650;
-  width: calc(var(--btn) - 4px);
-  height: calc(var(--btn) + 4px);
-  border-radius: calc(var(--round) - 3px);
-}
-#drag-modes button:hover {
-  background: #ffffff18;
-}
-#drag-modes button[aria-pressed="true"] {
-  background: var(--mint);
-  color: #072e28;
 }
 #needle {
   font-size: 9px;
@@ -981,10 +956,9 @@ footer {
     flex-direction: row;
     align-items: flex-end;
   }
-  #drag-modes, .zoom-pair {
+  .zoom-pair {
     display: flex;
   }
-  #drag-modes button { flex-direction: row; width: auto; height: 31px; padding: 0 8px; }
   .zoom-pair button:first-child { border-radius: var(--round) 0 0 var(--round); }
   .zoom-pair button:last-child { border-radius: 0 var(--round) var(--round) 0; }
   .zoom-pair:after { display: none; }
@@ -1493,8 +1467,7 @@ button.primary:hover {
     gap: 5px;
     bottom: calc(var(--bottom) + 150px);
   }
-  body:has(#site-tools:not([hidden])) .controls :is(#drag-modes, .zoom-pair) {display:flex}
-  body:has(#site-tools:not([hidden])) #drag-modes button {height:36px; width:52px; gap:1px}
+  body:has(#site-tools:not([hidden])) .controls .zoom-pair {display:flex}
   body:has(#site-tools:not([hidden])) .zoom-pair:after {display:none}
 }
 @media(max-width:390px) {

@@ -83,7 +83,7 @@ export function screenOffset(dx, dy, width, height, h) {
 
 export function bindGlobeInput(canvas, { start, drag, gesture, click, hover }) {
   const pointers = new Map();
-  let tap = null, pan = false;
+  let press = null, action = 'pan';
   const xy = e => ({x:e.clientX, y:e.clientY});
   function pair() {
     const [a,b] = pointers.values();
@@ -96,8 +96,12 @@ export function bindGlobeInput(canvas, { start, drag, gesture, click, hover }) {
     canvas.setPointerCapture(e.pointerId);
     const p = xy(e);
     pointers.set(e.pointerId,p);
-    pan = e.button !== 0 || e.shiftKey;
-    tap = !pan && pointers.size === 1 ? p : null;
+    // Lock the action at press time. After a pinch the remaining finger pans.
+    const single = pointers.size === 1;
+    const rotate = single && e.pointerType !== 'touch' &&
+      (e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey)));
+    action = rotate ? 'rotate' : 'pan';
+    press = single ? { ...p, canPick: e.button === 0 && !rotate } : null;
     start();
   });
   canvas.addEventListener('pointermove', e => {
@@ -115,18 +119,18 @@ export function bindGlobeInput(canvas, { start, drag, gesture, click, hover }) {
         separated ? (after.angle-before.angle)/rad : 0);
       return;
     }
-    if (tap && Math.hypot(p.x-tap.x,p.y-tap.y)<=4) return;
-    tap = null;
+    if (press && Math.hypot(p.x-press.x,p.y-press.y)<=4) return;
+    press = null;
     pointers.set(e.pointerId,p);
-    drag(previous,p,pan);
+    drag(previous,p,action);
   });
   canvas.addEventListener('pointerup', e => {
     if (!pointers.delete(e.pointerId)) return;
-    if (tap && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=4) click(xy(e));
-    tap = null;
+    if (press?.canPick && Math.hypot(e.clientX-press.x,e.clientY-press.y)<=4) click(xy(e));
+    press = null;
   });
   function cancel(e) {
-    if (pointers.delete(e.pointerId)) tap = null;
+    if (pointers.delete(e.pointerId)) press = null;
   }
   canvas.addEventListener('pointercancel',cancel);
   canvas.addEventListener('lostpointercapture',cancel);

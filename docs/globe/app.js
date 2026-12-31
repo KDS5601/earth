@@ -1,6 +1,6 @@
 import { sites, siteAt, siteFocus } from './sites.js?v=places1';
 import { regionCards, regionRoute, sampleRegions } from './regions.js?v=fuse1';
-import { createGlobe, lowLimit } from './engine.js?v=places1';
+import { createGlobe, lowLimit } from './engine.js?v=pan1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -117,7 +117,6 @@ function visitSite(site, exhibit, shot, stop = site.overview ? null : site.stops
   if (measuring) toggleMeasure(false);
   showPoint(null);
   selectedStop = stop;
-  selectDragMode('rotate');
   earth.visit(site, 'slope', Boolean(site.overview && !stop), stop);
   if (exhibit && site.id === park.id) gallery.show(exhibit, shot);
   else setSceneHash('#' + site.id + (stop ? '/' + stop.id : ''));
@@ -492,18 +491,12 @@ function paint() {
   $('zoom-in').disabled = earth.height() <= lowLimit;
   $('zoom-out').disabled = earth.height() > 79990000;
 }
-function selectDragMode(mode) {
-  earth.setDragMode(mode);
-  $('rotate-globe').setAttribute('aria-pressed', String(mode === 'rotate'));
-  $('pan-globe').setAttribute('aria-pressed', String(mode === 'pan'));
-}
 function resetView() {
   closeLayers();
   closeSearch();
   if (!measuring) showPoint(null);
   clearSceneHash();
   selectedStop = null;
-  selectDragMode('rotate');
   earth.home();
 }
 function toggleEvidence(enabled) {
@@ -574,8 +567,6 @@ function bindControls() {
     }
   };
   $('close-scenes').onclick = () => $('scenes').close();
-  $('rotate-globe').onclick = () => selectDragMode('rotate');
-  $('pan-globe').onclick = () => selectDragMode('pan');
   $('turn-left').onclick = () => earth.turn(-30);
   $('turn-right').onclick = () => earth.turn(30);
   $('turn-reset').onclick = () => earth.turn(0);
@@ -686,9 +677,9 @@ function bindControls() {
     if (arrow) {
       e.preventDefault();
       const step = Math.min(36, Math.min(w, h) * 0.05);
-      if (arrow[1] && earth.turnInfo() && !e.shiftKey && $('rotate-globe').getAttribute('aria-pressed')==='true')
-        earth.tilt(arrow[1]);
-      else earth.nudge(arrow[0] * step, arrow[1] * step, e.shiftKey);
+      if (!e.shiftKey) earth.nudge(arrow[0] * step, arrow[1] * step);
+      else if (arrow[0]) earth.turn(arrow[0] * 10);
+      else earth.tilt(arrow[1]);
     } else if (k === 'n') earth.turn(0);
     else if (k === 'q' || k === 'e') earth.turn(k === 'q' ? -10 : 10);
     else if (k === 'escape') {

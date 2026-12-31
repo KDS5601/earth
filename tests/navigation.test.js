@@ -64,21 +64,47 @@ function inputs() {
     events[event]({pointerId:id,clientX:x,clientY:y,button:0,shiftKey:false,...options})};
 }
 
-test('right and Shift drags pan without selecting, small taps and cancellations never move',()=>{
+test('a normal drag always pans, including immediately after a rotation',()=>{
   const {send,moves,taps}=inputs();
-  for(const options of [{button:2},{button:1},{shiftKey:true},{}]){
+  for(const options of [{},{button:2},{},{shiftKey:true},{ctrlKey:true},{button:1},{pointerType:'touch'}]){
     send('pointerdown',1,10,20,options);
-    send('pointermove',1,35,22);
+    send('pointermove',1,35,22,{button:-1});
     send('pointerup',1,35,22);
   }
-  assert.deepEqual(moves.map(m=>m[2]),[true,true,true,false]);
+  assert.deepEqual(moves.map(m=>m[2]),['pan','rotate','pan','rotate','rotate','pan','pan']);
+  assert.deepEqual(taps,[]);
+});
+
+test('the starting button and modifiers determine the whole drag',()=>{
+  const {send,moves,taps}=inputs();
+  send('pointerdown',1,10,20);
+  send('pointermove',1,40,20,{shiftKey:true});
+  send('pointermove',1,60,20,{ctrlKey:true});
+  send('pointerup',1,60,20);
+  send('pointerdown',1,60,20,{button:2});
+  send('pointermove',1,60,35,{button:-1,buttons:2});
+  send('pointercancel',1,60,35);
+  send('pointerdown',1,60,35);
+  send('pointermove',1,60,60);
+  send('pointerup',1,60,60);
+  assert.deepEqual(moves.map(m=>m[2]),['pan','pan','rotate','pan']);
+  assert.deepEqual(taps,[]);
+});
+
+test('only plain taps pick coordinates, even when other buttons move slightly',()=>{
+  const {send,moves,taps}=inputs();
+  for(const options of [{button:2},{button:1},{shiftKey:true},{ctrlKey:true}]){
+    send('pointerdown',1,10,20,options);
+    send('pointermove',1,11,22);
+    send('pointerup',1,11,22);
+  }
   send('pointerdown',2,30,40);
   send('pointermove',2,31,41);
   send('pointerup',2,31,41);
   send('pointerdown',3,0,0);
   send('pointercancel',3);
   send('pointerup',3,0,0);
-  assert.equal(moves.length,4);
+  assert.equal(moves.length,0);
   assert.deepEqual(taps,[{x:31,y:41}]);
 });
 
@@ -95,7 +121,7 @@ test('two fingers translate, pinch and twist without a jump or accidental click 
   send('pointerup',2,50,250);
   send('lostpointercapture',2);
   send('pointermove',1,52,54);
-  assert.deepEqual(moves[0].slice(0,2),[{x:50,y:50},{x:52,y:54}]);
+  assert.deepEqual(moves[0],[{x:50,y:50},{x:52,y:54},'pan']);
   send('pointerup',1,52,54);
   assert.equal(taps.length,0);
 });
