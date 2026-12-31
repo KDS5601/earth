@@ -1,6 +1,6 @@
 import { parseLatLon, plainCoords } from './geo.js?v=surface1';
 import { park, exhibits } from './park.js?v=ship2';
-import { sites, siteFocus } from './sites.js?v=fuse1';
+import { sites, siteFocus } from './sites.js?v=places1';
 
 // Curated camera targets, not surveyed boundaries. Order sets collision priority on the globe.
 const data = [
@@ -65,7 +65,6 @@ const data = [
     940,
     'landmark',
   ],
-  ['경복궁', 'Gyeongbokgung', '대한민국 · 서울 종로구', 37.5796, 126.977, 1650, 'landmark'],
   [
     '국회의사당',
     'National Assembly',

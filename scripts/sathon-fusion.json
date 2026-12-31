@@ -1,0 +1,19 @@
+{
+  "lat": 13.718801,
+  "lon": 100.5122,
+  "km": 0.8,
+  "select": [
+    {
+      "modelId": "ground-1037188010-2805122000-800000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "th-bangkok-sathon-bridge-approach-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "th-bangkok-taksin-bridge-road",
+      "baseVersion": 1
+    }
+  ]
+}

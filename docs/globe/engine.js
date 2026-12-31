@@ -1,6 +1,6 @@
-import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=fuse1';
-import { tileShader, createPages } from './surface.js?v=fuse1';
-import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=fuse1';
+import { frameFor, siteAt, siteFocus, sheetFor, wrap } from './sites.js?v=places1';
+import { tileShader, createPages } from './surface.js?v=places1';
+import { createTurnCache, turnFrame, turnSheet } from './turns.js?v=places1';
 import { WGS84, HOME, MIN_HEIGHT, MAX_HEIGHT, viewHeight, clamp, routeView } from './geo.js?v=surface1';
 import { bindGlobeInput, cameraFrame, orbit, position, screenOffset } from './navigation.js?v=orbit1';
 
@@ -185,7 +185,7 @@ export async function createGlobe({ paint, onClick, onMove }) {
     const groundWidth = h * width / focal;
     const groundHeight = h * height / focal;
     const site = h < 6500 ? siteAt({lat,lon}, Math.hypot(groundWidth,groundHeight),true) : null;
-    angled = Boolean(site && h < 450 && preferred === 'slope');
+    angled = Boolean(site && h < Math.max(450, (site.fitHeights?.slope ?? 0) + 20) && preferred === 'slope');
     const stop = angled && site.stops?.includes(section) && h <= Math.max(50,section.height*2)
       ? section : null;
     const original = sheetFor(site,stop);

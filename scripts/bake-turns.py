@@ -170,6 +170,10 @@ def scene_for(stop):
     slug = stop['id'] if stop else 'area'
     yaw = stop['yaw'] if slug in cuts else spec['yaw']
     tilt = stop['tilt'] if slug in cuts else spec['tilt']
+    # A nearly edge-on ground plane makes orbit navigation unstable.
+    # Keep the original still and use the closest stable pitch for turns.
+    if abs(tilt-90) < 6:
+        tilt = 96 if tilt > 90 else 84
     base = axes(yaw)
     draws, chunks = [], []
     for vao, texture, owners, positions, keys in groups:
@@ -234,6 +238,8 @@ with ThreadPoolExecutor(max_workers=4) as pool:
         folder = dst/slug
         folder.mkdir()
         metadata[slug] = {'side':side}
+        if slug in cuts and tilt != stop['tilt']:
+            metadata[slug]['tilt'] = tilt
         # Four adjacent views above their matching evidence masks. A reader
         # fetches only the angular neighbourhood of the selected subject.
         for row, elevation in enumerate([tilt,max(100 if tilt>90 else 20,tilt-24),

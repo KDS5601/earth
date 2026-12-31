@@ -1,0 +1,15 @@
+{
+  "lat": 13.75164,
+  "lon": 100.492708,
+  "km": 0.7,
+  "select": [
+    {
+      "modelId": "ground-1037516400-2804927080-700000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "th-bangkok-na-phra-lan-road",
+      "baseVersion": 1
+    }
+  ]
+}

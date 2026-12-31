@@ -1,6 +1,6 @@
-import { sites, siteAt, siteFocus } from './sites.js?v=fuse1';
+import { sites, siteAt, siteFocus } from './sites.js?v=places1';
 import { regionCards, regionRoute, sampleRegions } from './regions.js?v=fuse1';
-import { createGlobe, lowLimit } from './engine.js?v=fuse1';
+import { createGlobe, lowLimit } from './engine.js?v=places1';
 import { park, parseExhibit } from './park.js?v=ship2';
 import { createGallery } from './gallery.js?v=ship2';
 import {
@@ -12,7 +12,7 @@ import {
   geodesicPath,
   surfaceDistance,
 } from './geo.js?v=surface1';
-import { places, searchPlaces } from './places.js?v=fuse1';
+import { places, searchPlaces } from './places.js?v=places1';
 
 const $ = (id) => document.getElementById(id);
 const hide = (id, hidden = true) => {
@@ -294,7 +294,7 @@ function drawLabels() {
       occupied.push(c);
     }
   }
-  const showView = active && !measuring && !selected && altitude < (active.stops ? 400 : 240);
+  const showView = active && !measuring && !selected && altitude < Math.max(active.stops ? 400 : 240, (active.fitHeights?.plan ?? 0) + 20);
   for (const {site,stop,marker} of overviewPins) {
     const p = showView && site.id === active.id && altitude > 100 &&
       earth.project(siteFocus(site,null,stop,earth.sloped()?'slope':'plan'));
@@ -315,6 +315,7 @@ function drawLabels() {
   hide('site-credit', !active?.osm);
   if (inPark || stops) {
     const note = inPark ? '서울함 앞갑판 · 공원 대표 위치 · 배치 추정' :
+      active.roadsOnly ? '도로 중심선과 폭을 추정했습니다. 주변 건물은 표시하지 않습니다.' :
       earth.cut() ? '일부 면을 걷어 낸 보기 · 배치 추정' :
       earth.sloped() ? '사진에서 확인된 면 · 위치와 치수 추정' : '외벽은 사선 보기에서 잘 보입니다';
     if ($('site-note').textContent !== note) $('site-note').textContent = note;

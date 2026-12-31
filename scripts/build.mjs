@@ -31,6 +31,7 @@ export async function build() {
     'previews/world.jpg',
     'previews/korea.jpg',
     'globe/regions.js',
+    'globe/registered.js',
     'globe/sections.js',
     ...sites.flatMap(({id,evidence})=>[
       'previews/'+id+'/card.webp',

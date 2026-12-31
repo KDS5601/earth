@@ -1,4 +1,4 @@
-import { terrainTiles } from './sites.js?v=fuse1';
+import { terrainTiles } from './sites.js?v=places1';
 
 // A fixed GPU working set, indexed by a tiny page table. Pixel data stays
 // inside the globe material. The browser never requests editable scene files.
@@ -206,7 +206,7 @@ export function createPages(gl,u,redraw){
         const path=focus+'.webp'+version;
         if (baseLevel<0) base.push({id:path,path,level:1});
       } else if(baseLevel<0)addBase(0);
-      if(!frame.turn && !evidenceReady && site.evidence && h<400){
+      if(!frame.turn && !evidenceReady && site.evidence && h < Math.max(400, (site.fitHeights?.plan ?? 0) + 20)){
         const path=focus+'-evidence.webp'+version;
         base.push({id:path,path,evidence:true});
       }

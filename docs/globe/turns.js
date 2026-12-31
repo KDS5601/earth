@@ -1,5 +1,5 @@
-import { offset, siteFocus, wrap } from './sites.js?v=fuse1';
-import { cameras, revision } from './turn-cameras.js?v=fuse1';
+import { offset, siteFocus, wrap } from './sites.js?v=places1';
+import { cameras, revision } from './turn-cameras.js?v=places1';
 
 export const pageCounts = [18, 9, 9];
 const rad = Math.PI / 180;
@@ -29,8 +29,9 @@ export function turnFrame(site, stop, degrees, pitch) {
   const slot = index%4;
   const delta = index*360/count + (config.edgeOn?.includes(row+'-'+index) ? 1 : 0);
   const base = stop?.cut ? stop : site;
-  const tilt = [base.tilt,Math.max(base.tilt>90?100:20,base.tilt-24),
-    Math.min(base.tilt>90?155:82,base.tilt+20)][row];
+  const level = config.tilt ?? base.tilt;
+  const tilt = [level,Math.max(level>90?100:20,level-24),
+    Math.min(level>90?155:82,level+20)][row];
   return {key,row,index,page,slot,tilt,delta,side:config.side,
     initial:row===0 && index===0, yaw:wrap(base.yaw + delta)};
 }
@@ -65,7 +66,8 @@ export function createTurnCache(redraw, load = async url => {
     }
     if (pending.has(key) || pending.size>=3 || failed.get(key)>Date.now()) return null;
     pending.add(key);
-    const path = new URL('../previews/turns/'+key+'.webp?v='+revision,import.meta.url);
+    const version = cameras[key.split('/')[0]]?.area?.revision ?? revision;
+    const path = new URL('../previews/turns/'+key+'.webp?v='+version,import.meta.url);
     load(path.href).then(image=>{
       cache.set(key,image);
       if (cache.size>4) cache.delete(cache.keys().next().value);

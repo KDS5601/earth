@@ -1,0 +1,31 @@
+{
+  "lat": 36.083218,
+  "lon": 120.349307,
+  "km": 0.65,
+  "select": [
+    {
+      "modelId": "ground-1260832180-3003493070-650000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-qd-taidong-4th-rd-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-qd-taidong-caishi-1st-rd",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-qd-taidong-caishi-1st-rd-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-qd-taidong-changxing-rd-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-qd-taidong-zier-street",
+      "baseVersion": 1
+    }
+  ]
+}

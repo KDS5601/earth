@@ -1,0 +1,15 @@
+{
+  "lat": 31.2284191,
+  "lon": 121.4875436,
+  "km": 0.12,
+  "select": [
+    {
+      "modelId": "ground-1212284191-3014875436-120000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-sh-yuyuan-lu-bo-lang",
+      "baseVersion": 1
+    }
+  ]
+}

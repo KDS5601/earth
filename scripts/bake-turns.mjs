@@ -13,15 +13,19 @@ if (!source || !target) throw Error('Use node scripts/bake-turns.mjs PRIVATE_GLB
 const out = resolve(target);
 if (![join(root, '.cache'),join(root,'exports')].some(p=>out.startsWith(p+sep)))
   throw Error('Use a private output folder.');
-if (git('rev-parse','HEAD') !== config.revision || git('rev-parse','HEAD^{tree}') !== config.tree)
-  throw Error('Check the reviewed source revision.');
+const head = git('rev-parse','HEAD'), tree = git('rev-parse','HEAD^{tree}');
+const chosen = ids.length ? ids : Object.keys(config.sites).filter(id =>
+  (config.sites[id].revision ?? config.revision) === head);
+if (!chosen.length) throw Error('Check the reviewed source revision.');
 const catalog = JSON.parse(git('show','HEAD:catalog.json'));
 mkdirSync(out);
 const cameras = {};
-for (const id of ids.length ? ids : Object.keys(config.sites)) {
+for (const id of chosen) {
   const site = sites.find(s=>s.id===id);
   if (!site || !Object.hasOwn(config.sites,id)) throw Error('Unregistered site');
   const data=config.sites[id];
+  if (head !== (data.revision ?? config.revision) || tree !== (data.tree ?? config.tree) ||
+      (site.revision && head !== site.revision)) throw Error('Check source revision for '+id);
   for (const [model,version] of Object.entries(data.models))
     if (!catalog.items.some(row=>row.id===model && row.version===version))
       throw Error('Check model version for '+model);
@@ -32,9 +36,12 @@ for (const id of ids.length ? ids : Object.keys(config.sites)) {
     input: JSON.stringify({...site,...data,sections}),stdio:['pipe','inherit','inherit'],
   });
   cameras[id] = JSON.parse(readFileSync(join(out,id+'.json')));
+  if (data.revision) cameras[id].area.revision = head;
 }
 execFileSync(process.env.EARTH_PYTHON ?? 'python',
   ['-X','utf8',join(root,'scripts/turn-overview.py'),out],{stdio:'inherit'});
-if (Object.keys(cameras).length===Object.keys(config.sites).length)
-  writeFileSync(join(out,'turn-cameras.js'), '// Registered view sizes from bake-turns.mjs.\n' +
-    "export const revision = '" + config.revision + "';\nexport const cameras = " + JSON.stringify(cameras,null,2) + ';\n');
+// Preserve other sites when baking a subset or a different source revision.
+const previous = await import('../docs/globe/turn-cameras.js');
+const combined = { ...previous.cameras, ...cameras };
+writeFileSync(join(out,'turn-cameras.js'), '// Registered view sizes from bake-turns.mjs.\n' +
+  "export const revision = '" + config.revision + "';\nexport const cameras = " + JSON.stringify(combined,null,2) + ';\n');

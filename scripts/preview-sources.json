@@ -1,5 +1,5 @@
 {
-  "assetsRevision": "d34ab7baa932ced74ff800f0572b4d02af00a8ca",
+  "assetsRevision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
   "regions": {
     "sinchon": {
       "revision": "d34ab7baa932ced74ff800f0572b4d02af00a8ca",
@@ -29,6 +29,139 @@
       "generatedFinishes": {
         "brick": "e30b2ebf1edad4d6002a6f648b3c269c8b7abcb28b0e8042c758b7e1f78e6193"
       }
+    },
+    "yuyuan": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "cn-sh-yuyuan-lu-bo-lang": 1
+      },
+      "inputSha256": "7c5f80e68eb9e61fa74dbe8f4b7444e98180025c6921be713f735f5e7afb092b",
+      "generatedFinishes": {},
+      "groundControls": {},
+      "selection": "scripts/yuyuan-fusion.json",
+      "sections": "yuyuan-sections.json",
+      "cardSpan": 26,
+      "imagesSha256": "d15c1450822a83e493405de0efb987b15ed57e61be5b52fe9169dac723f91002"
+    },
+    "wukang": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "cn-sh-huaihai-middle-rd-wukang": 1,
+        "cn-sh-wukang-mansion": 1,
+        "cn-sh-wukang-rd-south": 1
+      },
+      "inputSha256": "ec47d9a50fc080345ac8556be480bbf62b0c85d091646f4ea8ffe51872bea9a1",
+      "generatedFinishes": {
+        "stone": "cb33a650b7b409146874c76668147866a0f7e738c8f2dc5350a8b7544ce01334",
+        "brick": "e30b2ebf1edad4d6002a6f648b3c269c8b7abcb28b0e8042c758b7e1f78e6193",
+        "timber": "5e43cb5fb3482ec00330ed83c14669ea6bb22a681fff63ea73de3710b97f5b38"
+      },
+      "groundControls": {
+        "ground-1212063890-3014336110-200000": {
+          "version": 1,
+          "keys": [
+            "huaihai-frontage-grade",
+            "wukang-junction-grade",
+            "wukang-rd-frontage-grade"
+          ]
+        }
+      },
+      "selection": "scripts/wukang-fusion.json",
+      "sections": "wukang-sections.json",
+      "cardSpan": 92,
+      "imagesSha256": "6fa0dd281bfbdb91269e4f65269ba446693cb8d16e3654e0eff8a59c6a2f018b"
+    },
+    "gyeongbokgung": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "kr-seoul-gyeongbokgung-eodo-road": 1,
+        "kr-seoul-gyeongbokgung-gangnyeongjeon": 1,
+        "kr-seoul-gyeongbokgung-geunjeongjeon": 1,
+        "kr-seoul-gyeongbokgung-geunjeongmun": 1,
+        "kr-seoul-gyeongbokgung-gyeonghoeru": 1,
+        "kr-seoul-gyeongbokgung-gyeonghoeru-bridge-road": 1,
+        "kr-seoul-gyeongbokgung-sajeongjeon": 1
+      },
+      "inputSha256": "7be490aa1b2c9b6267494a36ca524285ffbdac277632dd34e5edfb6d11f0629c",
+      "generatedFinishes": {
+        "stone": "cb33a650b7b409146874c76668147866a0f7e738c8f2dc5350a8b7544ce01334",
+        "timber": "5e43cb5fb3482ec00330ed83c14669ea6bb22a681fff63ea73de3710b97f5b38"
+      },
+      "groundControls": {},
+      "selection": "scripts/gyeongbokgung-fusion.json",
+      "sections": "gyeongbokgung-sections.json",
+      "cardSpan": 62,
+      "imagesSha256": "5f44400574655938251d548eaeb2d8d326eaf3a62952faa67c6e58cc041f76ff"
+    },
+    "taidong": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "cn-qd-taidong-4th-rd-road": 1,
+        "cn-qd-taidong-caishi-1st-rd": 1,
+        "cn-qd-taidong-caishi-1st-rd-road": 1,
+        "cn-qd-taidong-changxing-rd-road": 1,
+        "cn-qd-taidong-zier-street": 1
+      },
+      "inputSha256": "98e309332f1c82c5a15e4ffd5eaba3b55e6f1987d38dfcf217ab16b03ee9d4b6",
+      "generatedFinishes": {
+        "stone": "cb33a650b7b409146874c76668147866a0f7e738c8f2dc5350a8b7544ce01334"
+      },
+      "groundControls": {},
+      "selection": "scripts/taidong-fusion.json",
+      "sections": "taidong-sections.json",
+      "cardSpan": 44,
+      "imagesSha256": "5f2c10e40624fa8d4f9211c49091826e0698367a7916a09eb9efc6815ac716ae"
+    },
+    "jinan": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "cn-jinan-baishi-bridge-road": 1,
+        "cn-jinan-heihuquan-promenade-road": 1,
+        "cn-jinan-jiefangge": 1,
+        "cn-jinan-kuanhouli-street-road": 1
+      },
+      "inputSha256": "53fdb82339f797eb38b0443b510465a226078ad997db2eaa14d6d4a614ff9b2a",
+      "generatedFinishes": {
+        "stone": "cb33a650b7b409146874c76668147866a0f7e738c8f2dc5350a8b7544ce01334",
+        "timber": "5e43cb5fb3482ec00330ed83c14669ea6bb22a681fff63ea73de3710b97f5b38"
+      },
+      "groundControls": {},
+      "selection": "scripts/jinan-fusion.json",
+      "sections": "jinan-sections.json",
+      "cardSpan": 91,
+      "imagesSha256": "0621e26409d5b915298d71ccc5955c617de17bd9b0e54d60729074b57de7d8d2"
+    },
+    "sathon": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "th-bangkok-sathon-bridge-approach-road": 1,
+        "th-bangkok-taksin-bridge-road": 1
+      },
+      "inputSha256": "a1d1f8ac5083ee5029b7a7b187a0995354c37e913c29ef99a7450355bc9d6aed",
+      "generatedFinishes": {},
+      "groundControls": {},
+      "selection": "scripts/sathon-fusion.json",
+      "cardSpan": 340,
+      "imagesSha256": "3b489e8b6430404a3d39735dcb7b3b0b568516757faa7dbd8d02f4fb41c6a9f4"
+    },
+    "phralan": {
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd",
+      "tree": "5c02acea697124571e69cceeaa2ec89cdbc85370",
+      "models": {
+        "th-bangkok-na-phra-lan-road": 1
+      },
+      "inputSha256": "f04cf45696fe314ebc93c807c62519602072ff048cdb527a094f4db6fdca86ff",
+      "generatedFinishes": {},
+      "groundControls": {},
+      "selection": "scripts/phralan-fusion.json",
+      "cardSpan": 310,
+      "imagesSha256": "8f99b85cfa758086435b085970d93a1ca332d52f530029934e0496a83fa5e3de"
     }
   }
 }

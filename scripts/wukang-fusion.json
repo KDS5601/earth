@@ -1,0 +1,23 @@
+{
+  "lat": 31.206389,
+  "lon": 121.433611,
+  "km": 0.22,
+  "select": [
+    {
+      "modelId": "ground-1212063890-3014336110-220000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-sh-huaihai-middle-rd-wukang",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-sh-wukang-mansion",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-sh-wukang-rd-south",
+      "baseVersion": 1
+    }
+  ]
+}

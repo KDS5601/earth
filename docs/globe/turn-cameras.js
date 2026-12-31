@@ -89,5 +89,243 @@ export const cameras = {
     "area": {
       "side": 67.6
     }
+  },
+  "yuyuan": {
+    "area": {
+      "side": 39,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "lu-bo-lang": {
+      "side": 64
+    },
+    "west": {
+      "side": 18.4343,
+      "tilt": 84
+    },
+    "pond": {
+      "side": 21.1578
+    },
+    "roof": {
+      "side": 25.4027
+    }
+  },
+  "wukang": {
+    "area": {
+      "side": 166.4,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "wukang-mansion": {
+      "side": 200
+    },
+    "middle-rd-wukang": {
+      "side": 354
+    },
+    "wukang-rd-south": {
+      "side": 332
+    },
+    "arcade": {
+      "side": 60.9163
+    },
+    "courtyard": {
+      "side": 58.0098
+    },
+    "wedge": {
+      "side": 70.9277
+    }
+  },
+  "gyeongbokgung": {
+    "area": {
+      "side": 366.6,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "geunjeongjeon": {
+      "side": 152
+    },
+    "gangnyeongjeon": {
+      "side": 120
+    },
+    "gyeonghoeru": {
+      "side": 172
+    },
+    "geunjeongmun": {
+      "side": 128
+    },
+    "sajeongjeon": {
+      "side": 78
+    },
+    "gyeongbokgung-eodo-road": {
+      "side": 204
+    },
+    "gyeonghoeru-bridge-road": {
+      "side": 108
+    },
+    "gate": {
+      "side": 124.5025
+    },
+    "throne": {
+      "side": 38.3001
+    },
+    "hall": {
+      "side": 39.0427
+    },
+    "pavilion": {
+      "side": 72.6808
+    },
+    "bridge": {
+      "side": 13.6494
+    },
+    "council": {
+      "side": 26.5915
+    },
+    "council-ceiling": {
+      "side": 27.5747
+    },
+    "residence": {
+      "side": 45.4471,
+      "tilt": 84
+    },
+    "rafters": {
+      "side": 45.8373
+    },
+    "carving": {
+      "side": 18.7941,
+      "tilt": 96
+    },
+    "stairs": {
+      "side": 21.5976
+    },
+    "screens": {
+      "side": 25.5403,
+      "tilt": 96
+    },
+    "gate-tiles": {
+      "side": 33.0087,
+      "tilt": 84
+    },
+    "fret": {
+      "side": 5.8385,
+      "tilt": 84
+    },
+    "doorway-0": {
+      "side": 4.2143,
+      "tilt": 84
+    },
+    "doorway-1": {
+      "side": 4.2118,
+      "tilt": 84
+    },
+    "doorway-2": {
+      "side": 4.2126,
+      "tilt": 84
+    },
+    "ties": {
+      "side": 38.8492,
+      "tilt": 84
+    },
+    "rope": {
+      "side": 4.1308
+    },
+    "seams": {
+      "side": 11.2808
+    },
+    "west-arm": {
+      "side": 1.8469
+    },
+    "west-flower": {
+      "side": 1.3071
+    },
+    "motifs": {
+      "side": 40.2983,
+      "tilt": 96
+    },
+    "tablet": {
+      "side": 3.4235,
+      "tilt": 96
+    },
+    "hanger": {
+      "side": 3.2462
+    },
+    "folding-0": {
+      "side": 4.2255
+    },
+    "folding-1": {
+      "side": 4.2255
+    },
+    "folding-2": {
+      "side": 4.2255
+    },
+    "cantilevers": {
+      "side": 38.976,
+      "tilt": 84
+    }
+  },
+  "taidong": {
+    "area": {
+      "side": 325,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "zier-street": {
+      "side": 152
+    },
+    "caishi-street": {
+      "side": 170
+    },
+    "changxing-rd-road": {
+      "side": 506
+    },
+    "1st-rd-road": {
+      "side": 392
+    },
+    "4th-rd-road": {
+      "side": 80
+    },
+    "zier": {
+      "side": 170.8682
+    },
+    "caishi": {
+      "side": 74.334
+    }
+  },
+  "jinan": {
+    "area": {
+      "side": 435.5,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "jiefangge": {
+      "side": 180
+    },
+    "baishi-bridge-road": {
+      "side": 66
+    },
+    "heihuquan-promenade-road": {
+      "side": 276
+    },
+    "kuanhouli-street-road": {
+      "side": 430
+    },
+    "memorial": {
+      "side": 76.3685
+    }
+  },
+  "sathon": {
+    "area": {
+      "side": 620.1,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "taksin-bridge-road": {
+      "side": 780
+    },
+    "bridge-approach-road": {
+      "side": 506
+    }
+  },
+  "phralan": {
+    "area": {
+      "side": 325,
+      "revision": "fa4fff0368277512b30c1d04acf8cc4030c4c1dd"
+    },
+    "phra-lan-road": {
+      "side": 696
+    }
   }
 };

@@ -199,7 +199,7 @@ def save(name, pixels):
 
 
 hero = spec['stops'][0]
-save('card',paint(project(hero['target'],spec['tilt']),1440,1080,38,card=True))
+save('card',paint(project(hero['target'],spec['tilt']),1440,1080,spec.get('cardSpan',38),card=True))
 for key, tilt in [('plan',0), ('slope',spec['tilt'])]:
     projection = project(spec['target'],tilt)
     if np.abs(projection[:,:,:2]).max() >= spec['side']/2:
@@ -221,7 +221,7 @@ for key, tilt in [('plan',0), ('slope',spec['tilt'])]:
             save(f'{key}-2-{x}-{y}',paint(projection,2064,2064,step*2064/2048,
                                          step*(x-1.5),step*(y-1.5),audit=True))
 
-if spec.get('sections'):
+if 'sections' in spec:
     print('Visible in original projections:', np.count_nonzero(max_seen), '/', len(keys))
     sections=[]
     for slug, name, include, exclude, yaw, tilt in spec['sections']:

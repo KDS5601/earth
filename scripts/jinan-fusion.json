@@ -1,0 +1,27 @@
+{
+  "lat": 36.662787,
+  "lon": 117.027685,
+  "km": 0.56,
+  "select": [
+    {
+      "modelId": "ground-1266627870-2970276850-560000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-jinan-baishi-bridge-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-jinan-heihuquan-promenade-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-jinan-jiefangge",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "cn-jinan-kuanhouli-street-road",
+      "baseVersion": 1
+    }
+  ]
+}

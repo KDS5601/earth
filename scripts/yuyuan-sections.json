@@ -1,0 +1,5 @@
+[
+  ["west","녹파랑 정면 창호","(west-|corner-|seal-|tall-|clerestory|middle-|right-|low-|east-|door|lantern|entrance-)","",-78,86],
+  ["pond","연못 쪽 누각","(porch|stone|north-)","",-150,76],
+  ["roof","녹파랑 처마와 용마루","(upper|north-(eave|rafters|lip|beam|trim)|ridge|crest|west-brackets)","",-116,104]
+]

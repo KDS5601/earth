@@ -1,6 +1,7 @@
 import { WGS84 } from './geo.js?v=surface1';
 import { park } from './park.js?v=ship2';
 import { sinchon } from './regions.js?v=fuse1';
+import { registered } from './registered.js?v=places1';
 
 // Orthographic tile sheets. Offsets are metres in each site's own XY frame.
 // A local site contributes pixels only where its alpha channel has coverage.
@@ -10,6 +11,7 @@ export const sites = [
     side: 52, target: [0, 2, 5], tilt: 53, focus: [0, 11], approachHeight: 20 },
   { ...park, area: '서울 마포구 · 서울함과 잠수정 등 전시 7곳' },
   sinchon,
+  ...registered,
 ];
 const rad = Math.PI/180;
 export const wrap = (x) => ((x+540)%360+360)%360-180;
@@ -22,8 +24,13 @@ export function offset(site,lat,lon) {
 export function siteAt(point, range, includeSheet = false) {
   let best, nearest = Infinity;
   for (const site of sites) {
-    const distance = Math.hypot(...offset(site,point.lat,point.lon));
-    // The camera can be on the far edge of a sheet, well away from its anchor.
+    const [east,north] = offset(site,point.lat,point.lon);
+    // A public anchor can lie close to a corner of a regional sheet.
+    const yaw = site.yaw*rad;
+    const distance = includeSheet ? Math.hypot(
+      east*Math.cos(yaw)+north*Math.sin(yaw)-site.target[0],
+      -east*Math.sin(yaw)+north*Math.cos(yaw)-site.target[1],
+    ) : Math.hypot(east,north);
     const extent = includeSheet ? site.side * Math.SQRT1_2 : 0;
     if (distance < range + extent && distance < nearest) {
       best = site;

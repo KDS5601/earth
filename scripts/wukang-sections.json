@@ -1,0 +1,5 @@
+[
+  ["arcade","우캉빌딩 아케이드","(se-|bow-)","",23,80],
+  ["courtyard","우캉루 쪽 중정","nw-","",-124,61],
+  ["wedge","우캉빌딩 상층","(top|roof|bow-|se-|nw-)","arcade|shopfront|podium",-63,45]
+]

@@ -1,0 +1,39 @@
+{
+  "lat": 37.57852,
+  "lon": 126.976946,
+  "km": 0.5,
+  "select": [
+    {
+      "modelId": "ground-1275785200-3069769460-500000",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-eodo-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-gangnyeongjeon",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-geunjeongjeon",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-geunjeongmun",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-gyeonghoeru",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-gyeonghoeru-bridge-road",
+      "baseVersion": 1
+    },
+    {
+      "modelId": "kr-seoul-gyeongbokgung-sajeongjeon",
+      "baseVersion": 1
+    }
+  ]
+}

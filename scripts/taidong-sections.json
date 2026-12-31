@@ -1,0 +1,4 @@
+[
+  ["zier","쯔얼제 입구와 상점","(zier-|west-ochre|west-blue|west-corridor|east-striped|east-podium|east-beer|east-red|street-light)","pavement|chimney",-18,72],
+  ["caishi","차이쓰1루 상가와 차단시설","(west-mall|west-corner|east-apt|entrance-|overhead-|plaza-)","",-62,73]
+]
